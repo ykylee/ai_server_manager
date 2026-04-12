@@ -1,0 +1,20 @@
+---
+- name: Idempotent apt maintenance
+  hosts: ubuntu
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Refresh apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Upgrade installed packages
+      ansible.builtin.apt:
+        upgrade: dist
+
+    - name: Ensure unattended-upgrades is present
+      ansible.builtin.apt:
+        name: unattended-upgrades
+        state: present
+

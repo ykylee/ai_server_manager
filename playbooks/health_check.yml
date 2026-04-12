@@ -1,0 +1,27 @@
+---
+- name: Read-only health check
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Collect root filesystem usage
+      ansible.builtin.command: df -h /
+      register: root_disk
+      changed_when: false
+
+    - name: Collect failed services
+      ansible.builtin.command: systemctl --failed --no-legend
+      register: failed_services
+      changed_when: false
+      failed_when: false
+
+    - name: Print compact health summary
+      ansible.builtin.debug:
+        msg:
+          - "host={{ inventory_hostname }}"
+          - "os={{ ansible_distribution }} {{ ansible_distribution_version }}"
+          - "kernel={{ ansible_kernel }}"
+          - "cpu={{ ansible_processor_vcpus | default('unknown') }}"
+          - "memory_mb={{ ansible_memtotal_mb | default('unknown') }}"
+          - "disk={{ root_disk.stdout_lines | default([]) }}"
+          - "failed_services={{ failed_services.stdout_lines | default([]) }}"
+

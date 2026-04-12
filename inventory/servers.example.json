@@ -1,0 +1,106 @@
+{
+  "schema_version": 2,
+  "inventory_kind": "example",
+  "defaults": {
+    "transport": "ssh",
+    "approval_mode": "human-in-the-loop",
+    "maintenance_window": "22:00-24:00 Asia/Seoul",
+    "change_execution": "ansible"
+  },
+  "hosts": [
+    {
+      "name": "media-node-1",
+      "role": "media",
+      "environment": "homelab",
+      "platform": "Ubuntu 24.04",
+      "tags": ["linux", "ubuntu", "media"],
+      "registration": {
+        "source": "manual",
+        "completeness": "probed",
+        "required_probe_fields": [
+          "hostname",
+          "os.observed",
+          "os.kernel",
+          "hardware.architecture",
+          "hardware.cpu_model",
+          "hardware.cpu_cores",
+          "hardware.memory_gib",
+          "storage.root_total"
+        ]
+      },
+      "management": {
+        "transport": "ssh",
+        "change_execution": "ansible",
+        "ansible_groups": ["all", "media", "linux", "ubuntu"],
+        "become": true
+      },
+      "connection": {
+        "host": "192.168.0.10",
+        "user": "operator",
+        "auth": {
+          "method": "ssh_key",
+          "bootstrap_password": null,
+          "ssh_private_key_path": "~/.ssh/id_ed25519",
+          "ssh_public_key_path": "~/.ssh/id_ed25519.pub",
+          "secret_ref": "op://homelab/media-node-1/ssh",
+          "last_rotated_at": "2026-04-12T15:00:00+00:00"
+        }
+      },
+      "spec": {
+        "hostname": "media-node-1",
+        "os": {
+          "declared": "Ubuntu 24.04",
+          "observed": "Ubuntu 24.04.4 LTS",
+          "kernel": "6.8.0-xx-generic"
+        },
+        "hardware": {
+          "architecture": "x86_64",
+          "cpu_model": "Intel Core i5",
+          "cpu_cores": 8,
+          "memory_gib": 16.0
+        },
+        "storage": {
+          "root_total": "512G",
+          "root_used": "120G",
+          "root_free": "360G",
+          "root_use_percent": "25%"
+        }
+      },
+      "observed_state": {
+        "reachable": true,
+        "last_probe_at": "2026-04-12T14:32:35+00:00",
+        "load_average": "0.03 0.04 0.05",
+        "uptime": "up 3 days",
+        "failed_services": 0
+      },
+      "bootstrap": {
+        "ssh_key_exchange_required": false,
+        "ssh_key_installed": true,
+        "ssh_key_verified": true,
+        "ssh_key_installed_at": "2026-04-12T15:00:00+00:00"
+      },
+      "services": ["plex"],
+      "agent_policy": {
+        "read_only_actions": [
+          "health_check",
+          "disk_check",
+          "log_review",
+          "spec_probe"
+        ],
+        "allowed_actions": [
+          "health_check",
+          "package_update",
+          "service_restart",
+          "disk_check",
+          "log_review"
+        ],
+        "change_path": "ansible",
+        "requires_approval": [
+          "reboot",
+          "config_change",
+          "package_remove"
+        ]
+      }
+    }
+  ]
+}

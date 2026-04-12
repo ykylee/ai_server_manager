@@ -1,0 +1,19 @@
+all:
+  vars:
+    ansible_connection: "ssh"
+  hosts:
+    media-node-1:
+      ansible_host: "192.168.0.10"
+      ansible_user: "operator"
+      ansible_password: "REPLACE_ME"
+      ansible_become: true
+      platform: "Ubuntu 24.04.4 LTS"
+      role: "media"
+  children:
+    media:
+      hosts:
+        media-node-1:
+    ubuntu:
+      hosts:
+        media-node-1:
+

@@ -1,0 +1,33 @@
+---
+- name: Bootstrap SSH public key access
+  hosts: all
+  become: false
+  gather_facts: false
+  vars:
+    bootstrap_public_key_path: ""
+  tasks:
+    - name: Require a public key path
+      ansible.builtin.assert:
+        that:
+          - bootstrap_public_key_path | length > 0
+        fail_msg: "Pass -e bootstrap_public_key_path=/path/to/id_ed25519.pub"
+
+    - name: Load local public key
+      ansible.builtin.set_fact:
+        bootstrap_public_key: "{{ lookup('file', bootstrap_public_key_path) }}"
+
+    - name: Ensure remote .ssh directory exists
+      ansible.builtin.file:
+        path: "~/.ssh"
+        state: directory
+        mode: "0700"
+
+    - name: Install bootstrap public key
+      ansible.posix.authorized_key:
+        user: "{{ ansible_user }}"
+        state: present
+        key: "{{ bootstrap_public_key }}"
+
+    - name: Report key installation
+      ansible.builtin.debug:
+        msg: "SSH public key installed for {{ inventory_hostname }}"

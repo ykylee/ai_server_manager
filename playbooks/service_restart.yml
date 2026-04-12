@@ -1,0 +1,19 @@
+---
+- name: Idempotent service restart workflow
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    target_service: ""
+  tasks:
+    - name: Require a target service variable
+      ansible.builtin.assert:
+        that:
+          - target_service | length > 0
+        fail_msg: "Pass -e target_service=<service>"
+
+    - name: Ensure service is enabled and running
+      ansible.builtin.service:
+        name: "{{ target_service }}"
+        state: started
+        enabled: true
