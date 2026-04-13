@@ -5,4 +5,6 @@ reports/server_probe.json
 reports/server_probe.md
 reports/status_briefing.json
 reports/status_briefing.md
+reports/application_probe.json
+.DS_Store
 __pycache__/

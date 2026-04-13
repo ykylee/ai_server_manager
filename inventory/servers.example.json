@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "inventory_kind": "example",
   "defaults": {
     "transport": "ssh",
@@ -63,7 +63,66 @@
           "root_total": "512G",
           "root_used": "120G",
           "root_free": "360G",
-          "root_use_percent": "25%"
+          "root_use_percent": "25%",
+          "devices": [
+            {
+              "name": "nvme0n1",
+              "path": "/dev/nvme0n1",
+              "type": "disk",
+              "transport": null,
+              "model": "Samsung SSD",
+              "serial": "SAMPLE123",
+              "size_bytes": 512110190592,
+              "fstype": null,
+              "label": null,
+              "mountpoint": null,
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "nvme0n1p2",
+              "path": "/dev/nvme0n1p2",
+              "type": "part",
+              "transport": null,
+              "model": "Samsung SSD",
+              "serial": "SAMPLE123",
+              "size_bytes": 511000000000,
+              "fstype": "ext4",
+              "label": "rootfs",
+              "mountpoint": "/",
+              "uuid": "sample-root-uuid",
+              "parent_name": "nvme0n1"
+            },
+            {
+              "name": "sdb2",
+              "path": "/dev/sdb2",
+              "type": "part",
+              "transport": "usb",
+              "model": "Portable SSD",
+              "serial": "USB-SAMPLE-01",
+              "size_bytes": 128000000000,
+              "fstype": "ntfs",
+              "label": "backup",
+              "mountpoint": "/srv/backup",
+              "uuid": "sample-usb-uuid",
+              "parent_name": "sdb"
+            }
+          ],
+          "external_volumes": [
+            {
+              "name": "sdb2",
+              "path": "/dev/sdb2",
+              "transport": "usb",
+              "model": "Portable SSD",
+              "serial": "USB-SAMPLE-01",
+              "size_bytes": 128000000000,
+              "fstype": "ntfs",
+              "label": "backup",
+              "mountpoint": "/srv/backup",
+              "uuid": "sample-usb-uuid",
+              "parent_name": "sdb"
+            }
+          ]
         }
       },
       "observed_state": {
@@ -79,6 +138,32 @@
         "ssh_key_verified": true,
         "ssh_key_installed_at": "2026-04-12T15:00:00+00:00"
       },
+      "applications": [
+        {
+          "name": "plexmediaserver",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "plexmediaserver.service",
+          "state": "running",
+          "enabled": true,
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-04-12T15:00:00+00:00"
+          }
+        },
+        {
+          "name": "traefik",
+          "kind": "docker_container",
+          "manager": "docker",
+          "container_name": "traefik",
+          "image": "traefik:v3",
+          "state": "running",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-04-12T15:00:00+00:00"
+          }
+        }
+      ],
       "services": ["plex"],
       "agent_policy": {
         "read_only_actions": [

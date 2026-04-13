@@ -82,7 +82,7 @@ def main() -> int:
                 str(Path.home() / "Library/Python/3.9/bin/ansible-playbook"),
                 "-i",
                 args.ansible_inventory,
-                "playbooks/health_check.yml",
+                "playbooks/recurring/health_check.yml",
                 "-e",
                 "ansible_become=false",
             ],
@@ -110,4 +110,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

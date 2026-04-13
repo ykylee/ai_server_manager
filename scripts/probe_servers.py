@@ -33,6 +33,8 @@ MEM_KB="$(awk '/MemTotal/ {print $2; exit}' /proc/meminfo 2>/dev/null || true)"
 DISK_ROOT="$(df -h / 2>/dev/null | awk 'NR==2 {print $2 "|" $3 "|" $4 "|" $5}' || true)"
 FAILED_SERVICES="$(systemctl --failed --no-legend 2>/dev/null | wc -l | tr -d ' ' || true)"
 LOADAVG="$(cat /proc/loadavg 2>/dev/null | awk '{print $1" "$2" "$3}' || true)"
+LSBLK_JSON="$(lsblk -J -b -o NAME,KNAME,PKNAME,TYPE,TRAN,MODEL,SERIAL,SIZE,FSTYPE,LABEL,MOUNTPOINT,UUID 2>/dev/null || printf '{"blockdevices":[]}')"
+MOUNTS_JSON="$(findmnt -J -b -o SOURCE,TARGET,FSTYPE,OPTIONS 2>/dev/null || printf '{"filesystems":[]}')"
 printf '{'
 printf '"hostname":%s,' "$(printf '%s' "$HOSTNAME" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
 printf '"os_pretty":%s,' "$(printf '%s' "$OS_PRETTY" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
@@ -44,7 +46,9 @@ printf '"cpu_cores":%s,' "$(printf '%s' "$CPU_CORES" | python3 -c 'import json,s
 printf '"mem_total_kb":%s,' "$(printf '%s' "$MEM_KB" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
 printf '"disk_root":%s,' "$(printf '%s' "$DISK_ROOT" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
 printf '"failed_services":%s,' "$(printf '%s' "$FAILED_SERVICES" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
-printf '"loadavg":%s' "$(printf '%s' "$LOADAVG" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
+printf '"loadavg":%s,' "$(printf '%s' "$LOADAVG" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
+printf '"lsblk":%s,' "$LSBLK_JSON"
+printf '"mounts":%s' "$MOUNTS_JSON"
 printf '}'
 """
 

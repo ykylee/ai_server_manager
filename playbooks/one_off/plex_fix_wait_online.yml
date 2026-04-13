@@ -1,0 +1,76 @@
+---
+- name: Fix plex wait-online for unused interface
+  hosts: plex
+  become: false
+  gather_facts: false
+  vars:
+    netplan_file: /etc/netplan/00-installer-config.yaml
+    unused_interface: enp3s0
+  tasks:
+    - name: Require a sudo password for sudo-rs compatible execution
+      ansible.builtin.assert:
+        that:
+          - ansible_become_password is defined
+          - ansible_become_password | length > 0
+        fail_msg: "Pass -e ansible_become_password=<password>"
+
+    - name: Mark unused interface optional in netplan
+      ansible.builtin.shell: |
+        printf '%s\n' {{ ansible_become_password | quote }} | sudo -S -p "[sudo via ansible] password:" python3 -c "
+        from pathlib import Path; import shutil;
+        path = Path('{{ netplan_file }}');
+        content = path.read_text();
+        target = '    {{ unused_interface }}:\\n';
+        marker = '      set-name: {{ unused_interface }}\\n';
+        optional = '      optional: true\\n';
+        if optional in content:
+            print('UNCHANGED'); raise SystemExit(0)
+        if target not in content or marker not in content:
+            raise SystemExit('expected interface block not found')
+        shutil.copy2(path, Path(str(path) + '.bak.ansible'));
+        path.write_text(content.replace(marker, marker + optional, 1));
+        print('CHANGED')
+        "
+      args:
+        executable: /bin/bash
+      register: netplan_optional_patch
+      changed_when: "'CHANGED' in netplan_optional_patch.stdout"
+      no_log: true
+
+    - name: Apply netplan
+      ansible.builtin.shell: >
+        printf '%s\n' {{ ansible_become_password | quote }}
+        | sudo -S -p "[sudo via ansible] password:" netplan apply
+      when: netplan_optional_patch.changed
+      args:
+        executable: /bin/bash
+      no_log: true
+
+    - name: Reset failed wait-online service state
+      ansible.builtin.shell: >
+        printf '%s\n' {{ ansible_become_password | quote }}
+        | sudo -S -p "[sudo via ansible] password:" systemctl reset-failed systemd-networkd-wait-online.service
+      args:
+        executable: /bin/bash
+      changed_when: false
+      no_log: true
+
+    - name: Start wait-online explicitly for verification
+      ansible.builtin.shell: >
+        printf '%s\n' {{ ansible_become_password | quote }}
+        | sudo -S -p "[sudo via ansible] password:" systemctl start systemd-networkd-wait-online.service
+      args:
+        executable: /bin/bash
+      changed_when: false
+      no_log: true
+
+    - name: Verify wait-online is not failed
+      ansible.builtin.shell: >
+        printf '%s\n' {{ ansible_become_password | quote }}
+        | sudo -S -p "[sudo via ansible] password:" systemctl is-failed systemd-networkd-wait-online.service
+      register: wait_online_state
+      args:
+        executable: /bin/bash
+      changed_when: false
+      failed_when: wait_online_state.stdout not in ["inactive", "unknown", "active"]
+      no_log: true

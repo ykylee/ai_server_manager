@@ -31,7 +31,7 @@ The workflow should produce:
 If you want an extra read-only confirmation step, run:
 
 ```bash
-ansible-playbook -i inventory/ansible_hosts.private.yml playbooks/health_check.yml -e ansible_become=false
+ansible-playbook -i inventory/ansible_hosts.private.yml playbooks/recurring/health_check.yml -e ansible_become=false
 ```
 
 This should stay read-only and is useful before sending a report to humans.
@@ -76,7 +76,7 @@ When no fleet issue is present:
 ```bash
 python3 scripts/probe_servers.py --inventory inventory/servers.private.json --output reports/server_probe.json
 python3 scripts/update_inventory_specs.py --inventory inventory/servers.private.json --probe reports/server_probe.json
-~/Library/Python/3.9/bin/ansible-playbook -i inventory/ansible_hosts.private.yml playbooks/health_check.yml -e ansible_become=false
+~/Library/Python/3.9/bin/ansible-playbook -i inventory/ansible_hosts.private.yml playbooks/recurring/health_check.yml -e ansible_become=false
 python3 scripts/generate_status_report.py --inventory inventory/servers.private.json --markdown-output reports/status_briefing.md --json-output reports/status_briefing.json
 ```
 
@@ -96,5 +96,6 @@ python3 scripts/run_reporting_workflow.py --skip-ansible-health-check
 
 ## Current interpretation guide
 
-- Treat `plex` as higher attention than the other hosts while it has a failed service.
+- Treat the current generated briefing as the source of truth for host attention level.
+- If a historical warning has already been fixed, remove or update any host-specific triage note before reusing this document.
 - Treat hosts with successful key-based SSH access but stale probe data as needing refresh, not immediate incident response.

@@ -93,6 +93,7 @@ def summarize_host(host: dict[str, object]) -> dict[str, object]:
         "role": host.get("role"),
         "status": status,
         "platform": host.get("platform"),
+        "application_count": len(host.get("applications", [])),
         "cpu_model": hardware.get("cpu_model"),
         "cpu_cores": hardware.get("cpu_cores"),
         "memory_gib": hardware.get("memory_gib"),
@@ -140,10 +141,9 @@ def render_markdown(summary: dict[str, object]) -> str:
         "",
         "## Fleet Summary",
         "",
-        f"- Healthy: `{counts['healthy']}`",
-        f"- Warning: `{counts['warning']}`",
-        f"- Critical: `{counts['critical']}`",
-        f"- Drifted: `{counts['drifted']}`",
+        "| Healthy | Warning | Critical | Drifted |",
+        "| --- | --- | --- | --- |",
+        f"| {counts['healthy']} | {counts['warning']} | {counts['critical']} | {counts['drifted']} |",
         "",
     ]
 
@@ -156,12 +156,20 @@ def render_markdown(summary: dict[str, object]) -> str:
 
     lines.append("## Host Briefs")
     lines.append("")
+    lines.append("| Host | Status | Role | Platform | Apps | Failed | Disk | Load |")
+    lines.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
+    for host in summary["hosts"]:
+        disk = f"{host['root_used']} / {host['root_total']} ({host['root_use_percent']})"
+        lines.append(
+            f"| {host['name']} | {host['status']} | {host['role']} | {host['platform']} | {host['application_count']} | {host['failed_services']} | {disk} | {host['load_average']} |"
+        )
+    lines.append("")
+
+    lines.append("## Host Notes")
+    lines.append("")
     for host in summary["hosts"]:
         lines.append(f"### {host['name']}")
         lines.append("")
-        lines.append(f"- Status: `{host['status']}`")
-        lines.append(f"- Role: `{host['role']}`")
-        lines.append(f"- Platform: `{host['platform']}`")
         lines.append(f"- CPU: `{host['cpu_model']}`")
         lines.append(f"- Memory: `{host['memory_gib']} GiB`")
         lines.append(
@@ -169,6 +177,7 @@ def render_markdown(summary: dict[str, object]) -> str:
         )
         lines.append(f"- Reachable: `{host['reachable']}`")
         lines.append(f"- Failed services: `{host['failed_services']}`")
+        lines.append(f"- Applications: `{host['application_count']}`")
         lines.append(f"- Load average: `{host['load_average']}`")
         lines.append(f"- Last probe: `{host['last_probe_at']}`")
         if host["findings"]:
@@ -197,4 +206,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

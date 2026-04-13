@@ -1,0 +1,78 @@
+---
+- name: Remove ollama and downloaded models from yklee-retro
+  hosts: yklee-retro
+  become: false
+  gather_facts: false
+  tasks:
+    - name: Require a sudo password for sudo-rs compatible execution
+      ansible.builtin.assert:
+        that:
+          - ansible_become_password is defined
+          - ansible_become_password | length > 0
+        fail_msg: "Pass -e ansible_become_password=<password>"
+
+    - name: Stop and disable ollama service if present
+      ansible.builtin.shell: >
+        printf '%s\n' {{ ansible_become_password | quote }}
+        | sudo -S -p "[sudo via ansible] password:" systemctl disable --now ollama
+      args:
+        executable: /bin/bash
+      register: ollama_disable
+      changed_when: ollama_disable.rc == 0
+      failed_when: ollama_disable.rc != 0 and 'not loaded' not in ollama_disable.stderr
+      no_log: true
+
+    - name: Remove system-level ollama files and models
+      ansible.builtin.shell: >
+        printf '%s\n' {{ ansible_become_password | quote }}
+        | sudo -S -p "[sudo via ansible] password:" rm -rf
+        /etc/systemd/system/ollama.service
+        /usr/local/bin/ollama
+        /usr/share/ollama
+      args:
+        executable: /bin/bash
+      register: ollama_remove
+      changed_when: true
+      no_log: true
+
+    - name: Reload systemd after service removal
+      ansible.builtin.shell: >
+        printf '%s\n' {{ ansible_become_password | quote }}
+        | sudo -S -p "[sudo via ansible] password:" systemctl daemon-reload
+      args:
+        executable: /bin/bash
+      changed_when: false
+      no_log: true
+
+    - name: Remove user-level ollama client files
+      ansible.builtin.file:
+        path: /home/yklee/.ollama
+        state: absent
+
+    - name: Verify ollama binary is absent
+      ansible.builtin.command: sh -lc "command -v ollama"
+      register: ollama_binary_check
+      changed_when: false
+      failed_when: ollama_binary_check.rc == 0
+
+    - name: Verify system ollama directory is absent
+      ansible.builtin.stat:
+        path: /usr/share/ollama
+      register: ollama_share_dir
+
+    - name: Fail if ollama share directory still exists
+      ansible.builtin.assert:
+        that:
+          - not ollama_share_dir.stat.exists
+        fail_msg: "/usr/share/ollama still exists"
+
+    - name: Verify user ollama directory is absent
+      ansible.builtin.stat:
+        path: /home/yklee/.ollama
+      register: ollama_user_dir
+
+    - name: Fail if user ollama directory still exists
+      ansible.builtin.assert:
+        that:
+          - not ollama_user_dir.stat.exists
+        fail_msg: "/home/yklee/.ollama still exists"

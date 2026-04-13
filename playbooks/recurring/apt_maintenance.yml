@@ -1,6 +1,6 @@
 ---
 - name: Idempotent apt maintenance
-  hosts: ubuntu
+  hosts: "{{ maintenance_target_group | default('ubuntu') }}"
   become: true
   gather_facts: true
   tasks:
@@ -17,4 +17,3 @@
       ansible.builtin.apt:
         name: unattended-upgrades
         state: present
-

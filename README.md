@@ -13,8 +13,13 @@ This repository is a starter workflow for managing home-lab style servers with A
 - `inventory/ansible_hosts.private.yml` is the generated private Ansible inventory and is ignored by Git.
 - `inventory/servers.example.json` is the safe, shareable schema example.
 - `docs/agent_workflow.md` describes how an AI agent should operate against the inventory.
+- `docs/ai_agent_server_management_guide.md` is the operator-facing guide for safe AI-driven server management.
 - `docs/onboarding_workflow.md` describes minimal registration, probe enrichment, and SSH key bootstrap.
+- `docs/full_onboarding_workflow.md` describes the default end-to-end onboarding flow from registration through reporting.
 - `docs/reporting_workflow.md` describes how to generate a fleet briefing.
+- `docs/application_workflow.md` describes how to inventory and manage applications on each host.
+- `playbooks/recurring/` contains reusable operational playbooks.
+- `playbooks/one_off/` contains issue-specific or one-time corrective playbooks.
 
 ## Why this structure
 
@@ -66,7 +71,7 @@ python3 scripts/export_ansible_inventory.py \
 ```bash
 ansible-playbook \
   -i inventory/ansible_hosts.private.yml \
-  playbooks/bootstrap_ssh_key.yml \
+  playbooks/recurring/bootstrap_ssh_key.yml \
   --limit new-host \
   -e bootstrap_public_key_path=~/.ssh/id_ed25519.pub
 
@@ -85,6 +90,18 @@ python3 scripts/generate_status_report.py \
   --inventory inventory/servers.private.json \
   --markdown-output reports/status_briefing.md \
   --json-output reports/status_briefing.json
+```
+
+## Discover applications on each server
+
+```bash
+python3 scripts/probe_applications.py \
+  --inventory inventory/servers.private.json \
+  --output reports/application_probe.json
+
+python3 scripts/update_inventory_applications.py \
+  --inventory inventory/servers.private.json \
+  --probe reports/application_probe.json
 ```
 
 ## Run the full reporting workflow

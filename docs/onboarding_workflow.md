@@ -51,7 +51,7 @@ If the user provides an initial password, use it only for the first bootstrap.
 
 ```bash
 ansible-playbook -i inventory/ansible_hosts.private.yml \
-  playbooks/bootstrap_ssh_key.yml \
+  playbooks/recurring/bootstrap_ssh_key.yml \
   --limit <host> \
   -e bootstrap_public_key_path=~/.ssh/id_ed25519.pub
 ```
@@ -60,7 +60,10 @@ ansible-playbook -i inventory/ansible_hosts.private.yml \
 5. Run `scripts/promote_ssh_key_auth.py` to change the inventory auth method to `ssh_key`.
 6. Re-export `inventory/ansible_hosts.private.yml`.
 
-After that point, the host should no longer be treated as password-based for routine operations.
+After that point, SSH login should no longer be treated as password-based for routine operations.
+However, SSH authentication and privilege escalation are separate concerns.
+Some hosts may still require a `sudo` password for mutating operations even after SSH key bootstrap is complete.
+In the current fleet, hosts that use `sudo-rs` can require `ansible_become_password` and a `sudo -S` compatible playbook pattern until passwordless privilege escalation is set up.
 
 ## AI agent behavior
 
@@ -91,7 +94,7 @@ python3 scripts/build_inventory.py --input server_list.json --output inventory/s
 python3 scripts/probe_servers.py --inventory inventory/servers.private.json --output reports/server_probe.json
 python3 scripts/update_inventory_specs.py --inventory inventory/servers.private.json --probe reports/server_probe.json
 python3 scripts/export_ansible_inventory.py --inventory inventory/servers.private.json --output inventory/ansible_hosts.private.yml
-ansible-playbook -i inventory/ansible_hosts.private.yml playbooks/bootstrap_ssh_key.yml --limit new-host -e bootstrap_public_key_path=~/.ssh/id_ed25519.pub
+ansible-playbook -i inventory/ansible_hosts.private.yml playbooks/recurring/bootstrap_ssh_key.yml --limit new-host -e bootstrap_public_key_path=~/.ssh/id_ed25519.pub
 python3 scripts/promote_ssh_key_auth.py --inventory inventory/servers.private.json --hosts new-host --private-key ~/.ssh/id_ed25519 --public-key ~/.ssh/id_ed25519.pub --drop-password
 python3 scripts/export_ansible_inventory.py --inventory inventory/servers.private.json --output inventory/ansible_hosts.private.yml
 ```
@@ -100,4 +103,6 @@ python3 scripts/export_ansible_inventory.py --inventory inventory/servers.privat
 
 - The initial password is a bootstrap credential, not the desired steady state.
 - Password login should be removed from the inventory after key authentication is verified.
+- SSH key bootstrap does not automatically imply passwordless `sudo`.
+- If a host uses `sudo-rs` or rejects Ansible's normal `become` prompt handling, document that host as requiring a privilege-escalation exception during mutating runs.
 - If the local machine does not yet have an SSH key pair, generate one before running the bootstrap playbook.

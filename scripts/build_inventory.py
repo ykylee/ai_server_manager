@@ -108,6 +108,8 @@ def build_inventory(source: dict[str, dict[str, str]]) -> dict[str, object]:
                         "root_used": None,
                         "root_free": None,
                         "root_use_percent": None,
+                        "devices": [],
+                        "external_volumes": [],
                     },
                 },
                 "observed_state": {
@@ -123,6 +125,7 @@ def build_inventory(source: dict[str, dict[str, str]]) -> dict[str, object]:
                     "ssh_key_verified": False,
                     "ssh_key_installed_at": None,
                 },
+                "applications": [],
                 "services": [],
                 "agent_policy": {
                     "read_only_actions": [
@@ -149,7 +152,7 @@ def build_inventory(source: dict[str, dict[str, str]]) -> dict[str, object]:
         )
 
     return {
-        "schema_version": 2,
+        "schema_version": 3,
         "inventory_kind": "private",
         "defaults": {
             "transport": "ssh",

@@ -51,6 +51,91 @@ def parse_disk(value: str | None) -> dict[str, str | None]:
     }
 
 
+def flatten_blockdevices(
+    devices: list[dict[str, object]] | None,
+    *,
+    parent_name: str | None = None,
+    inherited_transport: str | None = None,
+    inherited_model: str | None = None,
+    inherited_serial: str | None = None,
+) -> list[dict[str, object]]:
+    flattened: list[dict[str, object]] = []
+
+    for device in devices or []:
+        name = device.get("name")
+        transport = device.get("tran") or inherited_transport
+        model = device.get("model") or inherited_model
+        serial = device.get("serial") or inherited_serial
+        entry = {
+            "name": name,
+            "path": f"/dev/{name}" if name else None,
+            "type": device.get("type"),
+            "transport": transport,
+            "model": model.strip() if isinstance(model, str) else model,
+            "serial": serial.strip() if isinstance(serial, str) else serial,
+            "size_bytes": device.get("size"),
+            "fstype": device.get("fstype"),
+            "label": device.get("label"),
+            "mountpoint": device.get("mountpoint"),
+            "uuid": device.get("uuid"),
+            "parent_name": device.get("pkname") or parent_name,
+        }
+        flattened.append(entry)
+        flattened.extend(
+            flatten_blockdevices(
+                device.get("children"),
+                parent_name=name if isinstance(name, str) else parent_name,
+                inherited_transport=transport,
+                inherited_model=model,
+                inherited_serial=serial,
+            )
+        )
+
+    return flattened
+
+
+def build_external_volumes(devices: list[dict[str, object]]) -> list[dict[str, object]]:
+    external_volumes: list[dict[str, object]] = []
+    seen: set[str] = set()
+
+    for device in devices:
+        name = str(device.get("name") or "")
+        device_type = str(device.get("type") or "")
+        transport = str(device.get("transport") or "")
+        mountpoint = device.get("mountpoint")
+        fstype = device.get("fstype")
+
+        if transport not in {"usb", "nvme"}:
+            continue
+        if mountpoint in ("/", "/boot", "/boot/efi"):
+            continue
+        if device_type not in {"part", "disk"}:
+            continue
+        if not fstype and not mountpoint:
+            continue
+        if name in seen:
+            continue
+
+        seen.add(name)
+        external_volumes.append(
+            {
+                "name": device.get("name"),
+                "path": device.get("path"),
+                "transport": device.get("transport"),
+                "model": device.get("model"),
+                "serial": device.get("serial"),
+                "size_bytes": device.get("size_bytes"),
+                "fstype": device.get("fstype"),
+                "label": device.get("label"),
+                "mountpoint": device.get("mountpoint"),
+                "uuid": device.get("uuid"),
+                "parent_name": device.get("parent_name"),
+            }
+        )
+
+    return external_volumes
+
+
 def merge(inventory: dict[str, object], probe: dict[str, object]) -> dict[str, object]:
     results_by_name = {item["name"]: item for item in probe.get("results", [])}
 
@@ -68,6 +153,9 @@ def merge(inventory: dict[str, object], probe: dict[str, object]) -> dict[str, o
 
         specs = result.get("specs", {})
         disk = parse_disk(specs.get("disk_root"))
+        lsblk = specs.get("lsblk", {})
+        devices = flatten_blockdevices(lsblk.get("blockdevices", [])) if isinstance(lsblk, dict) else []
+        external_volumes = build_external_volumes(devices)
 
         spec = host.setdefault("spec", {})
         os_spec = spec.setdefault("os", {})
@@ -85,6 +173,8 @@ def merge(inventory: dict[str, object], probe: dict[str, object]) -> dict[str, o
         hardware["memory_gib"] = parse_memory_gib(specs.get("mem_total_kb"))
 
         storage.update(disk)
+        storage["devices"] = devices
+        storage["external_volumes"] = external_volumes
 
         observed_state["load_average"] = specs.get("loadavg")
         observed_state["uptime"] = specs.get("uptime")
@@ -95,7 +185,7 @@ def merge(inventory: dict[str, object], probe: dict[str, object]) -> dict[str, o
             host["platform"] = specs["os_pretty"]
         host.setdefault("registration", {})["completeness"] = "probed"
 
-    inventory["schema_version"] = max(int(inventory.get("schema_version", 1)), 2)
+    inventory["schema_version"] = max(int(inventory.get("schema_version", 1)), 3)
     return inventory
 
 

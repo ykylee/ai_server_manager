@@ -1,0 +1,89 @@
+---
+- name: Reinitialize external SSD on deskpi cluster
+  hosts: "{{ reinit_target_group | default('edge') }}"
+  become: true
+  gather_facts: false
+  vars:
+    external_ssd_device: "/dev/nvme0n1p1"
+    external_ssd_mountpoint: "/srv/external_ssd"
+    external_ssd_fstype: "xfs"
+    external_ssd_mount_opts: "defaults,noatime,nofail"
+  tasks:
+    - name: Check SSD partition exists
+      ansible.builtin.stat:
+        path: "{{ external_ssd_device }}"
+      register: external_ssd_partition
+
+    - name: Fail if SSD partition is missing
+      ansible.builtin.assert:
+        that:
+          - external_ssd_partition.stat.exists
+        fail_msg: "Expected partition {{ external_ssd_device }} was not found"
+
+    - name: Unmount existing SSD mount if present
+      ansible.posix.mount:
+        path: "{{ external_ssd_mountpoint }}"
+        state: unmounted
+      failed_when: false
+
+    - name: Remove stale SSD fstab entry if present
+      ansible.posix.mount:
+        path: "{{ external_ssd_mountpoint }}"
+        state: absent
+      failed_when: false
+
+    - name: Ensure xfsprogs is installed
+      ansible.builtin.shell: |
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get update
+        apt-get install -y xfsprogs
+      args:
+        executable: /bin/bash
+      register: xfsprogs_install
+      changed_when: "'Setting up xfsprogs' in xfsprogs_install.stdout or 'Setting up xfsprogs' in xfsprogs_install.stderr or 'NEW packages will be installed' in xfsprogs_install.stdout"
+
+    - name: Recreate XFS filesystem on SSD partition
+      ansible.builtin.command:
+        argv:
+          - mkfs.xfs
+          - -f
+          - "{{ external_ssd_device }}"
+      register: mkfs_result
+      changed_when: true
+
+    - name: Read refreshed filesystem metadata
+      ansible.builtin.command:
+        argv:
+          - lsblk
+          - -n
+          - -o
+          - FSTYPE,UUID
+          - "{{ external_ssd_device }}"
+      register: external_ssd_lsblk
+      changed_when: false
+
+    - name: Parse refreshed filesystem metadata
+      ansible.builtin.set_fact:
+        external_ssd_detected_fstype: "{{ external_ssd_lsblk.stdout.split()[0] if external_ssd_lsblk.stdout.split() | length > 0 else '' }}"
+        external_ssd_uuid: "{{ external_ssd_lsblk.stdout.split()[1] if external_ssd_lsblk.stdout.split() | length > 1 else '' }}"
+
+    - name: Ensure refreshed SSD metadata is valid
+      ansible.builtin.assert:
+        that:
+          - external_ssd_detected_fstype == external_ssd_fstype
+          - external_ssd_uuid | length > 0
+        fail_msg: "Failed to detect new {{ external_ssd_fstype }} filesystem and UUID on {{ external_ssd_device }}"
+
+    - name: Ensure SSD mountpoint exists
+      ansible.builtin.file:
+        path: "{{ external_ssd_mountpoint }}"
+        state: directory
+        mode: "0755"
+
+    - name: Mount SSD and persist in fstab
+      ansible.posix.mount:
+        path: "{{ external_ssd_mountpoint }}"
+        src: "UUID={{ external_ssd_uuid }}"
+        fstype: "{{ external_ssd_fstype }}"
+        opts: "{{ external_ssd_mount_opts }}"
+        state: mounted

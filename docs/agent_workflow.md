@@ -15,6 +15,7 @@ Any action that can change server state should be executed through Ansible so th
 - `reports/server_probe.md`: human-readable probe report
 - `docs/onboarding_workflow.md`: first-registration and SSH bootstrap workflow
 - `docs/reporting_workflow.md`: fleet status reporting workflow
+- `docs/application_workflow.md`: application discovery and management workflow
 
 ## Operating principle
 
@@ -32,6 +33,7 @@ Each host should carry:
 - authentication transition state
 - management metadata including Ansible groups
 - detailed observed spec
+- application inventory
 - last known health state
 - action policy and approval requirements
 
@@ -143,6 +145,21 @@ Expected output:
 - top findings
 - one short brief per host
 
+### 7. Application agent
+
+Responsibilities:
+
+- discover the meaningful applications running on each host
+- separate OS plumbing from real management targets
+- keep application state in the inventory
+- hand off application changes to Ansible playbooks
+
+Expected output:
+
+- host-by-host application list
+- application manager type such as `systemd` or `docker`
+- app-level change candidates
+
 ## Recommended operating loop
 
 ### Daily
@@ -196,6 +213,7 @@ Expected output:
 7. For any mutating action, run an Ansible playbook
 8. Save play recap and refresh probe state
 9. Generate the fleet briefing
+10. Refresh application inventory when needed
 
 ## Safety notes
 
@@ -212,9 +230,9 @@ python3 scripts/build_inventory.py --input server_list.json --output inventory/s
 python3 scripts/probe_servers.py --inventory inventory/servers.private.json --output reports/server_probe.json
 python3 scripts/update_inventory_specs.py --inventory inventory/servers.private.json --probe reports/server_probe.json
 python3 scripts/export_ansible_inventory.py --inventory inventory/servers.private.json --output inventory/ansible_hosts.private.yml
-ansible-playbook -i inventory/ansible_hosts.private.yml playbooks/bootstrap_ssh_key.yml --limit new-host -e bootstrap_public_key_path=~/.ssh/id_ed25519.pub
+ansible-playbook -i inventory/ansible_hosts.private.yml playbooks/recurring/bootstrap_ssh_key.yml --limit new-host -e bootstrap_public_key_path=~/.ssh/id_ed25519.pub
 python3 scripts/promote_ssh_key_auth.py --inventory inventory/servers.private.json --hosts new-host --private-key ~/.ssh/id_ed25519 --public-key ~/.ssh/id_ed25519.pub --drop-password
-ansible-playbook -i inventory/ansible_hosts.private.yml playbooks/health_check.yml
-ansible-playbook -i inventory/ansible_hosts.private.yml playbooks/apt_maintenance.yml --limit plex
+ansible-playbook -i inventory/ansible_hosts.private.yml playbooks/recurring/health_check.yml
+ansible-playbook -i inventory/ansible_hosts.private.yml playbooks/recurring/apt_maintenance.yml --limit plex
 python3 scripts/generate_status_report.py --inventory inventory/servers.private.json --markdown-output reports/status_briefing.md --json-output reports/status_briefing.json
 ```

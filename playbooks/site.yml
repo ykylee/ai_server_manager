@@ -1,4 +1,3 @@
 ---
-- import_playbook: health_check.yml
-- import_playbook: apt_maintenance.yml
-
+- import_playbook: recurring/health_check.yml
+- import_playbook: recurring/apt_maintenance.yml

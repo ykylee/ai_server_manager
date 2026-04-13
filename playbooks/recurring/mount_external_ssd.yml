@@ -1,0 +1,46 @@
+---
+- name: Mount external SSD volumes for deskpi cluster
+  hosts: "{{ mount_target_group | default('edge') }}"
+  become: true
+  gather_facts: true
+  vars:
+    external_ssd_device: "/dev/nvme0n1p1"
+    external_ssd_mountpoint: "/srv/external_ssd"
+    external_ssd_mount_opts: "defaults,noatime,nofail"
+  tasks:
+    - name: Check external SSD partition metadata
+      ansible.builtin.command:
+        argv:
+          - lsblk
+          - -n
+          - -o
+          - FSTYPE,UUID
+          - "{{ external_ssd_device }}"
+      register: external_ssd_lsblk
+      changed_when: false
+
+    - name: Parse external SSD metadata
+      ansible.builtin.set_fact:
+        external_ssd_fstype: "{{ external_ssd_lsblk.stdout.split()[0] if external_ssd_lsblk.stdout.split() | length > 0 else '' }}"
+        external_ssd_uuid: "{{ external_ssd_lsblk.stdout.split()[1] if external_ssd_lsblk.stdout.split() | length > 1 else '' }}"
+
+    - name: Ensure external SSD partition exists with filesystem and UUID
+      ansible.builtin.assert:
+        that:
+          - external_ssd_fstype | length > 0
+          - external_ssd_uuid | length > 0
+        fail_msg: "Expected mountable partition {{ external_ssd_device }} with filesystem and UUID"
+
+    - name: Ensure external SSD mountpoint exists
+      ansible.builtin.file:
+        path: "{{ external_ssd_mountpoint }}"
+        state: directory
+        mode: "0755"
+
+    - name: Mount external SSD and persist in fstab
+      ansible.posix.mount:
+        path: "{{ external_ssd_mountpoint }}"
+        src: "UUID={{ external_ssd_uuid }}"
+        fstype: "{{ external_ssd_fstype }}"
+        opts: "{{ external_ssd_mount_opts }}"
+        state: mounted
