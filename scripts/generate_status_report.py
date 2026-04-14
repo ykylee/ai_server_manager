@@ -33,6 +33,11 @@ def host_findings(host: dict[str, object]) -> list[str]:
     spec = host.get("spec", {})
     os_spec = spec.get("os", {})
     storage = spec.get("storage", {})
+    registration = host.get("registration", {})
+
+    if registration.get("completeness") == "draft":
+        findings.append("registration pending")
+        return findings
 
     if not observed.get("reachable"):
         findings.append("ssh unreachable")
@@ -42,11 +47,22 @@ def host_findings(host: dict[str, object]) -> list[str]:
         label = "service" if failed_services == 1 else "services"
         findings.append(f"{failed_services} failed {label}")
 
+    if observed.get("reboot_required"):
+        findings.append("reboot required")
+
     root_use = parse_percent(storage.get("root_use_percent"))
     if root_use is not None and root_use > 90:
         findings.append(f"root disk high at {root_use}%")
     elif root_use is not None and root_use >= 80:
         findings.append(f"root disk elevated at {root_use}%")
+
+    for volume in storage.get("external_ssd_usage", []) or []:
+        external_use = parse_percent(volume.get("use_percent"))
+        mountpoint = volume.get("mountpoint") or "/srv/external_ssd"
+        if external_use is not None and external_use > 90:
+            findings.append(f"{mountpoint} high at {external_use}%")
+        elif external_use is not None and external_use >= 80:
+            findings.append(f"{mountpoint} elevated at {external_use}%")
 
     declared = os_spec.get("declared")
     observed_os = os_spec.get("observed")
@@ -60,10 +76,15 @@ def classify_host(host: dict[str, object]) -> str:
     observed = host.get("observed_state", {})
     spec = host.get("spec", {})
     storage = spec.get("storage", {})
+    registration = host.get("registration", {})
     root_use = parse_percent(storage.get("root_use_percent"))
     failed_services = observed.get("failed_services")
     declared = spec.get("os", {}).get("declared")
     observed_os = spec.get("os", {}).get("observed")
+    external_ssd_usage = storage.get("external_ssd_usage", []) or []
+
+    if registration.get("completeness") == "draft":
+        return "pending"
 
     if not observed.get("reachable"):
         return "critical"
@@ -71,12 +92,22 @@ def classify_host(host: dict[str, object]) -> str:
         return "critical"
     if root_use is not None and root_use > 90:
         return "critical"
+    for volume in external_ssd_usage:
+        external_use = parse_percent(volume.get("use_percent"))
+        if external_use is not None and external_use > 90:
+            return "critical"
     if declared and observed_os and declared != observed_os:
         return "drifted"
+    if observed.get("reboot_required"):
+        return "warning"
     if (isinstance(failed_services, int) and failed_services == 1) or (
         root_use is not None and root_use >= 80
     ):
         return "warning"
+    for volume in external_ssd_usage:
+        external_use = parse_percent(volume.get("use_percent"))
+        if external_use is not None and external_use >= 80:
+            return "warning"
     return "healthy"
 
 
@@ -101,13 +132,33 @@ def summarize_host(host: dict[str, object]) -> dict[str, object]:
         "root_used": storage.get("root_used"),
         "root_free": storage.get("root_free"),
         "root_use_percent": storage.get("root_use_percent"),
+        "external_ssd_usage": storage.get("external_ssd_usage", []),
         "reachable": observed.get("reachable"),
         "failed_services": observed.get("failed_services"),
         "load_average": observed.get("load_average"),
         "uptime": observed.get("uptime"),
         "last_probe_at": observed.get("last_probe_at"),
+        "reboot_required": observed.get("reboot_required"),
         "findings": findings,
     }
+
+
+def format_disk_summary(used: object, total: object, percent: object) -> str:
+    if not total:
+        return "-"
+    return f"{used} / {total} ({percent})"
+
+
+def format_external_ssd_summary(volumes: list[dict[str, object]]) -> str:
+    if not volumes:
+        return "-"
+
+    volume = volumes[0]
+    mountpoint = volume.get("mountpoint") or "/srv/external_ssd"
+    return (
+        f"{mountpoint}: {volume.get('used', '?')} / {volume.get('size', '?')} "
+        f"({volume.get('use_percent', '?')})"
+    )
 
 
 def build_summary(inventory: dict[str, object]) -> dict[str, object]:
@@ -123,6 +174,7 @@ def build_summary(inventory: dict[str, object]) -> dict[str, object]:
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "status_counts": {
             "healthy": counts.get("healthy", 0),
+            "pending": counts.get("pending", 0),
             "warning": counts.get("warning", 0),
             "critical": counts.get("critical", 0),
             "drifted": counts.get("drifted", 0),
@@ -141,9 +193,9 @@ def render_markdown(summary: dict[str, object]) -> str:
         "",
         "## Fleet Summary",
         "",
-        "| Healthy | Warning | Critical | Drifted |",
-        "| --- | --- | --- | --- |",
-        f"| {counts['healthy']} | {counts['warning']} | {counts['critical']} | {counts['drifted']} |",
+        "| Healthy | Pending | Warning | Critical | Drifted |",
+        "| --- | --- | --- | --- | --- |",
+        f"| {counts['healthy']} | {counts['pending']} | {counts['warning']} | {counts['critical']} | {counts['drifted']} |",
         "",
     ]
 
@@ -156,12 +208,14 @@ def render_markdown(summary: dict[str, object]) -> str:
 
     lines.append("## Host Briefs")
     lines.append("")
-    lines.append("| Host | Status | Role | Platform | Apps | Failed | Disk | Load |")
-    lines.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
+    lines.append("| Host | Status | Role | Platform | Apps | Failed | Reboot | Root Disk | External SSD | Load |")
+    lines.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
     for host in summary["hosts"]:
-        disk = f"{host['root_used']} / {host['root_total']} ({host['root_use_percent']})"
+        disk = format_disk_summary(host["root_used"], host["root_total"], host["root_use_percent"])
+        external_ssd = format_external_ssd_summary(host["external_ssd_usage"])
+        reboot = "yes" if host["reboot_required"] else "no"
         lines.append(
-            f"| {host['name']} | {host['status']} | {host['role']} | {host['platform']} | {host['application_count']} | {host['failed_services']} | {disk} | {host['load_average']} |"
+            f"| {host['name']} | {host['status']} | {host['role']} | {host['platform']} | {host['application_count']} | {host['failed_services']} | {reboot} | {disk} | {external_ssd} | {host['load_average']} |"
         )
     lines.append("")
 
@@ -175,8 +229,18 @@ def render_markdown(summary: dict[str, object]) -> str:
         lines.append(
             f"- Root disk: `{host['root_used']} / {host['root_total']} used ({host['root_use_percent']}, {host['root_free']} free)`"
         )
+        if host["external_ssd_usage"]:
+            for volume in host["external_ssd_usage"]:
+                lines.append(
+                    "- External SSD: "
+                    f"`{volume.get('mountpoint')} {volume.get('used')} / {volume.get('size')} used "
+                    f"({volume.get('use_percent')}, {volume.get('available')} free)`"
+                )
+        else:
+            lines.append("- External SSD: `none`")
         lines.append(f"- Reachable: `{host['reachable']}`")
         lines.append(f"- Failed services: `{host['failed_services']}`")
+        lines.append(f"- Reboot required: `{host['reboot_required']}`")
         lines.append(f"- Applications: `{host['application_count']}`")
         lines.append(f"- Load average: `{host['load_average']}`")
         lines.append(f"- Last probe: `{host['last_probe_at']}`")

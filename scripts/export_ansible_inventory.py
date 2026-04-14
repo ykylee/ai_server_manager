@@ -25,8 +25,16 @@ def main() -> int:
     inventory = json.loads(Path(args.inventory).read_text(encoding="utf-8"))
     hosts = inventory.get("hosts", [])
     all_children: dict[str, list[dict[str, object]]] = {}
+    exportable_hosts: list[dict[str, object]] = []
 
     for host in hosts:
+        connection = host["connection"]
+        auth = connection.get("auth", {})
+        if not connection.get("host") or not connection.get("user"):
+            continue
+        if auth.get("method") not in {"password", "ssh_key"}:
+            continue
+        exportable_hosts.append(host)
         groups = host.get("management", {}).get("ansible_groups", ["all"])
         for group in groups:
             if group == "all":
@@ -40,7 +48,7 @@ def main() -> int:
         "  hosts:",
     ]
 
-    for host in hosts:
+    for host in exportable_hosts:
         connection = host["connection"]
         auth = connection.get("auth", {})
         lines.append(f"    {host['name']}:")
@@ -60,6 +68,9 @@ def main() -> int:
         role = host.get("role")
         if role:
             lines.append(f"      role: {yaml_quote(role)}")
+        platform_family = host.get("platform_family")
+        if platform_family:
+            lines.append(f"      platform_family: {yaml_quote(platform_family)}")
 
     if all_children:
         lines.append("  children:")

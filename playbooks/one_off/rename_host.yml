@@ -1,0 +1,40 @@
+---
+- name: Rename a host and keep /etc/hosts aligned
+  hosts: all
+  gather_facts: false
+  become: true
+
+  vars:
+    target_hostname: ""
+    current_hostname: ""
+
+  tasks:
+    - name: Validate required variables
+      ansible.builtin.assert:
+        that:
+          - target_hostname | length > 0
+        fail_msg: "Set target_hostname when running this playbook."
+
+    - name: Read current hostname when not provided
+      ansible.builtin.command: hostname
+      register: current_hostname_result
+      changed_when: false
+      when: current_hostname | length == 0
+
+    - name: Determine source hostname
+      ansible.builtin.set_fact:
+        source_hostname: >-
+          {{ current_hostname if current_hostname | length > 0 else current_hostname_result.stdout | trim }}
+
+    - name: Set system hostname
+      ansible.builtin.hostname:
+        name: "{{ target_hostname }}"
+
+    - name: Replace legacy hostname in /etc/hosts when present
+      ansible.builtin.replace:
+        path: /etc/hosts
+        regexp: "\\b{{ source_hostname | regex_escape }}\\b"
+        replace: "{{ target_hostname }}"
+      when:
+        - source_hostname | length > 0
+        - source_hostname != target_hostname

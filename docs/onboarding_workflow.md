@@ -14,6 +14,7 @@ The user only needs to provide:
 - initial password
 
 Optional fields such as role, OS, hardware details, and service list can be omitted.
+Login user and password may also be temporarily omitted for draft registration when the goal is to reserve inventory space before remote access is enabled.
 
 ## Onboarding flow
 
@@ -24,6 +25,7 @@ Optional fields such as role, OS, hardware details, and service list can be omit
 3. Mark the host as `registration.completeness = minimal`.
 
 At this point the host is known, but the inventory is incomplete.
+Draft hosts without working SSH credentials should remain in the inventory with a pending auth method and be skipped by probe automation until access is prepared.
 
 ### Phase 2. Read-only probe and enrichment
 

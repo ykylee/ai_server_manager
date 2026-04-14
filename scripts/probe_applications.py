@@ -208,6 +208,30 @@ def parse_args() -> argparse.Namespace:
 def probe_host(host: dict[str, object]) -> dict[str, object]:
     connection = host["connection"]
     auth = connection["auth"]
+    user = str(connection.get("user", ""))
+    target = str(connection.get("host", ""))
+    if not user or not target:
+        return {
+            "name": host["name"],
+            "host": target,
+            "reachable": False,
+            "returncode": None,
+            "stderr": "",
+            "stdout": "",
+            "skipped": True,
+            "skip_reason": "missing connection host or user",
+        }
+    if auth.get("method") not in {"ssh_key", "password"}:
+        return {
+            "name": host["name"],
+            "host": target,
+            "reachable": False,
+            "returncode": None,
+            "stderr": "",
+            "stdout": "",
+            "skipped": True,
+            "skip_reason": f"unsupported probe auth method: {auth.get('method')}",
+        }
     cmd = [
         "ssh",
         "-T",
@@ -218,7 +242,7 @@ def probe_host(host: dict[str, object]) -> dict[str, object]:
     ]
     if auth.get("method") == "ssh_key" and auth.get("ssh_private_key_path"):
         cmd.extend(["-i", str(auth["ssh_private_key_path"])])
-    cmd.append(f"{connection['user']}@{connection['host']}")
+    cmd.append(f"{user}@{target}")
     cmd.append("python3 -")
 
     result = subprocess.run(

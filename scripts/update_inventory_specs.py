@@ -24,6 +24,36 @@ def parse_memory_gib(value: str | None) -> float | None:
         return None
 
 
+def normalized_string(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    collapsed = " ".join(value.replace("\x00", " ").split())
+    if not collapsed:
+        return None
+    if collapsed.lower() == "default string":
+        return None
+    return collapsed
+
+
+def infer_model_name(specs: dict[str, object]) -> tuple[str | None, str | None]:
+    dt_model = normalized_string(specs.get("dt_model"))
+    product_name = normalized_string(specs.get("dmi_product_name"))
+    sys_vendor = normalized_string(specs.get("dmi_sys_vendor"))
+    board_name = normalized_string(specs.get("dmi_board_name"))
+
+    if dt_model:
+        return dt_model, "device_tree"
+    if product_name and sys_vendor and sys_vendor.lower() not in product_name.lower():
+        if board_name and board_name != product_name:
+            return f"{sys_vendor} {product_name} ({board_name})", "dmi"
+        return f"{sys_vendor} {product_name}", "dmi"
+    if product_name and board_name and board_name != product_name:
+        return f"{product_name} ({board_name})", "dmi"
+    if product_name:
+        return product_name, "dmi"
+    return None, None
+
+
 def parse_disk(value: str | None) -> dict[str, str | None]:
     if not value:
         return {
@@ -161,12 +191,18 @@ def merge(inventory: dict[str, object], probe: dict[str, object]) -> dict[str, o
         os_spec = spec.setdefault("os", {})
         hardware = spec.setdefault("hardware", {})
         storage = spec.setdefault("storage", {})
+        model_name, model_source = infer_model_name(specs)
 
         spec["hostname"] = specs.get("hostname") or host["name"]
         os_spec["declared"] = os_spec.get("declared") or host.get("platform")
         os_spec["observed"] = specs.get("os_pretty")
         os_spec["kernel"] = specs.get("kernel")
 
+        hardware["model_name"] = model_name
+        hardware["model_source"] = model_source
+        hardware["system_vendor"] = normalized_string(specs.get("dmi_sys_vendor"))
+        hardware["board_name"] = normalized_string(specs.get("dmi_board_name"))
+        hardware["hw_model"] = model_name
         hardware["architecture"] = specs.get("arch")
         hardware["cpu_model"] = specs.get("cpu_model") or None
         hardware["cpu_cores"] = int(specs["cpu_cores"]) if str(specs.get("cpu_cores", "")).isdigit() else None
@@ -175,9 +211,11 @@ def merge(inventory: dict[str, object], probe: dict[str, object]) -> dict[str, o
         storage.update(disk)
         storage["devices"] = devices
         storage["external_volumes"] = external_volumes
+        storage["external_ssd_usage"] = specs.get("external_ssd_usage", [])
 
         observed_state["load_average"] = specs.get("loadavg")
         observed_state["uptime"] = specs.get("uptime")
+        observed_state["reboot_required"] = bool(specs.get("reboot_required"))
         failed_services = specs.get("failed_services")
         observed_state["failed_services"] = int(failed_services) if str(failed_services).isdigit() else None
 

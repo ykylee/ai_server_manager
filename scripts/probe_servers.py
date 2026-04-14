@@ -33,8 +33,44 @@ MEM_KB="$(awk '/MemTotal/ {print $2; exit}' /proc/meminfo 2>/dev/null || true)"
 DISK_ROOT="$(df -h / 2>/dev/null | awk 'NR==2 {print $2 "|" $3 "|" $4 "|" $5}' || true)"
 FAILED_SERVICES="$(systemctl --failed --no-legend 2>/dev/null | wc -l | tr -d ' ' || true)"
 LOADAVG="$(cat /proc/loadavg 2>/dev/null | awk '{print $1" "$2" "$3}' || true)"
+DMI_PRODUCT_NAME="$(cat /sys/devices/virtual/dmi/id/product_name 2>/dev/null || true)"
+DMI_SYS_VENDOR="$(cat /sys/devices/virtual/dmi/id/sys_vendor 2>/dev/null || true)"
+DMI_BOARD_NAME="$(cat /sys/devices/virtual/dmi/id/board_name 2>/dev/null || true)"
+DT_MODEL="$(tr -d '\000' </sys/firmware/devicetree/base/model 2>/dev/null || true)"
+REBOOT_REQUIRED="false"
+if [ -f /var/run/reboot-required ] || [ -f /run/reboot-required ]; then
+  REBOOT_REQUIRED="true"
+fi
 LSBLK_JSON="$(lsblk -J -b -o NAME,KNAME,PKNAME,TYPE,TRAN,MODEL,SERIAL,SIZE,FSTYPE,LABEL,MOUNTPOINT,UUID 2>/dev/null || printf '{"blockdevices":[]}')"
 MOUNTS_JSON="$(findmnt -J -b -o SOURCE,TARGET,FSTYPE,OPTIONS 2>/dev/null || printf '{"filesystems":[]}')"
+EXTERNAL_SSD_USAGE="$(python3 - <<'PY'
+import json
+import subprocess
+
+entries = []
+result = subprocess.run(
+    ["df", "-h", "/srv/external_ssd"],
+    capture_output=True,
+    text=True,
+)
+if result.returncode == 0:
+    lines = [line for line in result.stdout.splitlines() if line.strip()]
+    if len(lines) >= 2:
+        parts = lines[1].split()
+        if len(parts) >= 6:
+            entries.append(
+                {
+                    "filesystem": parts[0],
+                    "size": parts[1],
+                    "used": parts[2],
+                    "available": parts[3],
+                    "use_percent": parts[4],
+                    "mountpoint": parts[5],
+                }
+            )
+print(json.dumps(entries))
+PY
+)"
 printf '{'
 printf '"hostname":%s,' "$(printf '%s' "$HOSTNAME" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
 printf '"os_pretty":%s,' "$(printf '%s' "$OS_PRETTY" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
@@ -47,8 +83,14 @@ printf '"mem_total_kb":%s,' "$(printf '%s' "$MEM_KB" | python3 -c 'import json,s
 printf '"disk_root":%s,' "$(printf '%s' "$DISK_ROOT" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
 printf '"failed_services":%s,' "$(printf '%s' "$FAILED_SERVICES" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
 printf '"loadavg":%s,' "$(printf '%s' "$LOADAVG" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
+printf '"dmi_product_name":%s,' "$(printf '%s' "$DMI_PRODUCT_NAME" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
+printf '"dmi_sys_vendor":%s,' "$(printf '%s' "$DMI_SYS_VENDOR" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
+printf '"dmi_board_name":%s,' "$(printf '%s' "$DMI_BOARD_NAME" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
+printf '"dt_model":%s,' "$(printf '%s' "$DT_MODEL" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"
+printf '"reboot_required":%s,' "$REBOOT_REQUIRED"
 printf '"lsblk":%s,' "$LSBLK_JSON"
-printf '"mounts":%s' "$MOUNTS_JSON"
+printf '"mounts":%s,' "$MOUNTS_JSON"
+printf '"external_ssd_usage":%s' "$EXTERNAL_SSD_USAGE"
 printf '}'
 """
 
@@ -87,22 +129,73 @@ def run_probe(host: dict[str, object], timeout: int) -> dict[str, object]:
     auth = connection["auth"]
     user = str(connection["user"])
     target = str(connection["host"])
-    password = str(auth.get("password", ""))
+    auth_method = str(auth.get("method", ""))
+    if not user or not target:
+        return {
+            "name": host["name"],
+            "role": host.get("role", ""),
+            "host": target,
+            "user": user,
+            "reachable": False,
+            "returncode": None,
+            "stdout": "",
+            "stderr": "",
+            "skipped": True,
+            "skip_reason": "missing connection host or user",
+        }
+    if auth_method not in {"password", "ssh_key"}:
+        return {
+            "name": host["name"],
+            "role": host.get("role", ""),
+            "host": target,
+            "user": user,
+            "reachable": False,
+            "returncode": None,
+            "stdout": "",
+            "stderr": "",
+            "skipped": True,
+            "skip_reason": f"unsupported probe auth method: {auth_method}",
+        }
+
     script_b64 = base64.b64encode((REMOTE_SCRIPT + "\n").encode("utf-8")).decode("ascii")
     remote_command = "sh -lc " + shell_single_quote(f"printf %s {script_b64} | base64 -d | sh")
-    expect_script = EXPECT_TEMPLATE.format(
-        timeout=timeout,
-        user=user,
-        host=target,
-        remote_command=remote_command,
-        password=password.replace("\\", "\\\\").replace('"', '\\"'),
-    )
+    if auth_method == "ssh_key":
+        cmd = [
+            "ssh",
+            "-T",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "StrictHostKeyChecking=no",
+            "-o",
+            "UserKnownHostsFile=/dev/null",
+            "-o",
+            f"ConnectTimeout={timeout}",
+        ]
+        if auth.get("ssh_private_key_path"):
+            cmd.extend(["-i", str(auth["ssh_private_key_path"])])
+        cmd.append(f"{user}@{target}")
+        cmd.append(remote_command)
+        result = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+        )
+    else:
+        password = str(auth.get("password", ""))
+        expect_script = EXPECT_TEMPLATE.format(
+            timeout=timeout,
+            user=user,
+            host=target,
+            remote_command=remote_command,
+            password=password.replace("\\", "\\\\").replace('"', '\\"'),
+        )
 
-    result = subprocess.run(
-        ["expect", "-c", expect_script],
-        capture_output=True,
-        text=True,
-    )
+        result = subprocess.run(
+            ["expect", "-c", expect_script],
+            capture_output=True,
+            text=True,
+        )
 
     record: dict[str, object] = {
         "name": host["name"],

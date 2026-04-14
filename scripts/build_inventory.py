@@ -12,13 +12,24 @@ def infer_role(name: str) -> str:
     lowered = name.lower()
     if "plex" in lowered:
         return "media"
+    if "mac" in lowered:
+        return "general"
     if "pi" in lowered:
         return "edge"
     if "retro" in lowered:
         return "lab"
-    if "n100" in lowered:
+    if "n100" in lowered or "n5095" in lowered:
         return "general"
     return "general"
+
+
+def infer_platform_family(os_name: str) -> str:
+    lowered_os = os_name.lower()
+    if "macos" in lowered_os or "mac os" in lowered_os or "os x" in lowered_os:
+        return "macos"
+    if "ubuntu" in lowered_os or "debian" in lowered_os or "raspberry pi" in lowered_os:
+        return "linux"
+    return "unknown"
 
 
 def infer_tags(name: str, os_name: str) -> list[str]:
@@ -29,13 +40,19 @@ def infer_tags(name: str, os_name: str) -> list[str]:
     if "ubuntu" in lowered_os:
         tags.append("linux")
         tags.append("ubuntu")
+    if "macos" in lowered_os or "mac os" in lowered_os or "os x" in lowered_os:
+        tags.append("macos")
     if "raspberry pi" in lowered_os:
         tags.append("linux")
         tags.append("raspberry_pi")
+    if "mac" in lowered_name:
+        tags.append("apple")
     if "plex" in lowered_name:
         tags.append("media")
     if "pi" in lowered_name:
         tags.append("arm")
+    if "n5095" in lowered_name:
+        tags.append("intel_n5095")
     if "n100" in lowered_name:
         tags.append("intel_n100")
     if "retro" in lowered_name:
@@ -50,16 +67,23 @@ def build_inventory(source: dict[str, dict[str, str]]) -> dict[str, object]:
     for name, raw in sorted(source.items()):
         os_name = raw.get("os", "unknown")
         role = infer_role(name)
+        platform_family = infer_platform_family(os_name)
+        user = raw.get("id", "")
+        password = raw.get("pw", "")
+        host_value = raw.get("ip", "")
+        auth_method = "password" if user and password else "pending"
+        completeness = "minimal" if user and host_value else "draft"
         hosts.append(
             {
                 "name": name,
                 "role": role,
                 "environment": "homelab",
                 "platform": os_name,
+                "platform_family": platform_family,
                 "tags": infer_tags(name, os_name),
                 "registration": {
                     "source": "server_list.json",
-                    "completeness": "minimal",
+                    "completeness": completeness,
                     "required_probe_fields": [
                         "hostname",
                         "os.observed",
@@ -75,15 +99,15 @@ def build_inventory(source: dict[str, dict[str, str]]) -> dict[str, object]:
                     "transport": "ssh",
                     "change_execution": "ansible",
                     "ansible_groups": sorted(set(["all", role] + infer_tags(name, os_name))),
-                    "become": raw.get("id", "") != "root",
+                    "become": bool(user) and user != "root",
                 },
                 "connection": {
-                    "host": raw.get("ip", ""),
-                    "user": raw.get("id", ""),
+                    "host": host_value,
+                    "user": user,
                     "auth": {
-                        "method": "password",
-                        "password": raw.get("pw", ""),
-                        "bootstrap_password": raw.get("pw", ""),
+                        "method": auth_method,
+                        "password": password or None,
+                        "bootstrap_password": password or None,
                         "ssh_private_key_path": None,
                         "ssh_public_key_path": None,
                         "secret_ref": None,
@@ -98,6 +122,10 @@ def build_inventory(source: dict[str, dict[str, str]]) -> dict[str, object]:
                         "kernel": None,
                     },
                     "hardware": {
+                        "model_name": None,
+                        "model_source": None,
+                        "system_vendor": None,
+                        "board_name": None,
                         "architecture": None,
                         "cpu_model": None,
                         "cpu_cores": None,
@@ -110,6 +138,7 @@ def build_inventory(source: dict[str, dict[str, str]]) -> dict[str, object]:
                         "root_use_percent": None,
                         "devices": [],
                         "external_volumes": [],
+                        "external_ssd_usage": [],
                     },
                 },
                 "observed_state": {
@@ -118,6 +147,7 @@ def build_inventory(source: dict[str, dict[str, str]]) -> dict[str, object]:
                     "load_average": None,
                     "uptime": None,
                     "failed_services": None,
+                    "reboot_required": None,
                 },
                 "bootstrap": {
                     "ssh_key_exchange_required": True,

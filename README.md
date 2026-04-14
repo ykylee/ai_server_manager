@@ -116,6 +116,8 @@ python3 scripts/run_reporting_workflow.py
 - Any action that changes server state should go through Ansible for idempotency.
 - AI agents should decide what to run, but Ansible should perform the actual change.
 - Newly registered hosts can start with only basic connection data, then be enriched by probe and promoted to SSH key auth.
+- Draft hosts with incomplete connection details can exist in the private inventory and should be skipped safely until onboarding credentials are available.
+- Linux is the current first-class platform, but the inventory model may also carry `macos` hosts in draft or partial-management state while macOS-specific probe and maintenance workflows are added.
 
 ## Recommended next step
 
