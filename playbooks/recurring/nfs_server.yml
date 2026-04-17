@@ -1,0 +1,45 @@
+---
+- name: Configure NFS exports for shared lab storage
+  hosts: "{{ nfs_target | default('deskpi3') }}"
+  become: true
+  gather_facts: true
+  vars:
+    gitea_shared_exports: "{{ gitea_shared_exports | default([]) }}"
+  tasks:
+    - name: Ensure NFS server packages are installed
+      ansible.builtin.apt:
+        name: nfs-kernel-server
+        state: present
+        update_cache: true
+
+    - name: Ensure export directories exist
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0775"
+      loop: "{{ gitea_shared_exports }}"
+
+    - name: Configure exports entries
+      ansible.builtin.lineinfile:
+        path: /etc/exports
+        regexp: "^{{ item.path | regex_escape() }}\\s+{{ item.client | regex_escape() }}\\("
+        line: "{{ item.path }} {{ item.client }}({{ item.options }})"
+        create: true
+      loop: "{{ gitea_shared_exports }}"
+      notify: Reload NFS exports
+
+    - name: Ensure NFS service is enabled and started
+      ansible.builtin.service:
+        name: nfs-kernel-server
+        enabled: true
+        state: started
+
+  handlers:
+    - name: Reload NFS exports
+      ansible.builtin.command:
+        argv:
+          - exportfs
+          - -ra
+      changed_when: true

@@ -132,6 +132,7 @@ def summarize_host(host: dict[str, object]) -> dict[str, object]:
         "root_used": storage.get("root_used"),
         "root_free": storage.get("root_free"),
         "root_use_percent": storage.get("root_use_percent"),
+        "root_mountpoint": storage.get("root_mountpoint"),
         "external_ssd_usage": storage.get("external_ssd_usage", []),
         "reachable": observed.get("reachable"),
         "failed_services": observed.get("failed_services"),
@@ -229,6 +230,7 @@ def render_markdown(summary: dict[str, object]) -> str:
         lines.append(
             f"- Root disk: `{host['root_used']} / {host['root_total']} used ({host['root_use_percent']}, {host['root_free']} free)`"
         )
+        lines.append(f"- Root mountpoint: `{host['root_mountpoint']}`")
         if host["external_ssd_usage"]:
             for volume in host["external_ssd_usage"]:
                 lines.append(

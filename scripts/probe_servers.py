@@ -30,7 +30,71 @@ if [ -z "$CPU_MODEL" ] && [ -r /proc/device-tree/model ]; then
 fi
 CPU_CORES="$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || true)"
 MEM_KB="$(awk '/MemTotal/ {print $2; exit}' /proc/meminfo 2>/dev/null || true)"
-DISK_ROOT="$(df -h / 2>/dev/null | awk 'NR==2 {print $2 "|" $3 "|" $4 "|" $5}' || true)"
+DISK_ROOT="$(python3 - <<'PY'
+import subprocess
+
+def read_df(path: str) -> dict[str, str] | None:
+    result = subprocess.run(
+        ["df", "-hP", path],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        return None
+    lines = [line for line in result.stdout.splitlines() if line.strip()]
+    if len(lines) < 2:
+        return None
+    parts = lines[1].split()
+    if len(parts) < 6:
+        return None
+    return {
+        "filesystem": parts[0],
+        "total": parts[1],
+        "used": parts[2],
+        "free": parts[3],
+        "percent": parts[4],
+        "mountpoint": parts[5],
+    }
+
+def to_bytes(size: str) -> float:
+    suffixes = {
+        "K": 1024,
+        "M": 1024**2,
+        "G": 1024**3,
+        "T": 1024**4,
+        "P": 1024**5,
+    }
+    value = size.strip()
+    if not value:
+        return 0
+    if value[-1].isdigit():
+        try:
+            return float(value)
+        except ValueError:
+            return 0
+    try:
+        return float(value[:-1]) * suffixes.get(value[-1].upper(), 1)
+    except ValueError:
+        return 0
+
+candidates = [entry for entry in [read_df("/"), read_df("/sysroot"), read_df("/var")] if entry]
+chosen = candidates[0] if candidates else None
+for candidate in candidates:
+    if chosen is None:
+        chosen = candidate
+        continue
+    chosen_size = to_bytes(chosen["total"])
+    candidate_size = to_bytes(candidate["total"])
+    # On ostree/immutable systems, "/" may be a tiny overlay while /sysroot or /var reflects real storage.
+    if candidate_size > chosen_size:
+        chosen = candidate
+
+if chosen:
+    print(
+        f'{chosen["total"]}|{chosen["used"]}|{chosen["free"]}|{chosen["percent"]}|{chosen["mountpoint"]}'
+    )
+PY
+)"
 FAILED_SERVICES="$(systemctl --failed --no-legend 2>/dev/null | wc -l | tr -d ' ' || true)"
 LOADAVG="$(cat /proc/loadavg 2>/dev/null | awk '{print $1" "$2" "$3}' || true)"
 DMI_PRODUCT_NAME="$(cat /sys/devices/virtual/dmi/id/product_name 2>/dev/null || true)"

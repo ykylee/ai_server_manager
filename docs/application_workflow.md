@@ -14,6 +14,7 @@ This workflow should track:
 
 It should avoid cluttering the inventory with low-level OS services that are not meaningful management targets.
 It should also prefer representative apps over dependent components when a stack contains helper services or internal databases.
+End-user browsers, simple desktop utilities, games, and emulators should normally be excluded unless they are an explicit management target.
 
 ## Output
 
@@ -35,6 +36,7 @@ This reads host state over SSH and discovers:
 
 - interesting enabled or running `systemd` services
 - running Docker containers
+- candidate applications that may later be filtered before inventory merge
 
 ### Phase 2. Merge into inventory
 

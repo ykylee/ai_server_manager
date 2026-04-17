@@ -1,0 +1,45 @@
+---
+- name: Configure single-node Redis for lab services
+  hosts: "{{ redis_target | default('yklee-n5095') }}"
+  become: true
+  gather_facts: true
+  vars:
+    redis_bind_address: "{{ redis_bind_address | default('127.0.0.1') }}"
+    redis_requirepass: "{{ redis_requirepass | default('') }}"
+    redis_config_path: "/etc/redis/redis.conf"
+    redis_service_name: "redis-server"
+  tasks:
+    - name: Ensure Redis package is installed
+      ansible.builtin.apt:
+        name: redis-server
+        state: present
+        update_cache: true
+
+    - name: Configure Redis bind address
+      ansible.builtin.lineinfile:
+        path: "{{ redis_config_path }}"
+        regexp: "^bind\\s+"
+        line: "bind {{ redis_bind_address }}"
+      notify: Restart Redis
+
+    - name: Configure Redis password when provided
+      ansible.builtin.lineinfile:
+        path: "{{ redis_config_path }}"
+        regexp: "^#?\\s*requirepass\\s+"
+        line: "requirepass {{ redis_requirepass }}"
+      when:
+        - redis_requirepass | length > 0
+      notify: Restart Redis
+
+    - name: Ensure Redis service is enabled and started
+      ansible.builtin.service:
+        name: "{{ redis_service_name }}"
+        enabled: true
+        state: started
+
+  handlers:
+    - name: Restart Redis
+      ansible.builtin.service:
+        name: "{{ redis_service_name }}"
+        state: restarted
+

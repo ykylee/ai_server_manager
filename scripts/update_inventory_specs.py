@@ -57,6 +57,7 @@ def infer_model_name(specs: dict[str, object]) -> tuple[str | None, str | None]:
 def parse_disk(value: str | None) -> dict[str, str | None]:
     if not value:
         return {
+            "root_mountpoint": None,
             "root_total": None,
             "root_used": None,
             "root_free": None,
@@ -64,16 +65,19 @@ def parse_disk(value: str | None) -> dict[str, str | None]:
         }
 
     parts = value.split("|")
-    if len(parts) != 4:
+    if len(parts) not in {4, 5}:
         return {
+            "root_mountpoint": None,
             "root_total": None,
             "root_used": None,
             "root_free": None,
             "root_use_percent": None,
         }
 
-    total, used, free, percent = parts
+    total, used, free, percent = parts[:4]
+    mountpoint = parts[4] if len(parts) == 5 else "/"
     return {
+        "root_mountpoint": mountpoint,
         "root_total": total,
         "root_used": used,
         "root_free": free,

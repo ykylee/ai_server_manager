@@ -1,0 +1,71 @@
+---
+- name: Tune OpenClaw LM Studio model metadata to match the loaded model
+  hosts: "{{ openclaw_gateway_target | default('yklee-n5095') }}"
+  become: false
+  gather_facts: false
+  vars:
+    openclaw_user_home: "/home/{{ ansible_user }}"
+    openclaw_provider_id_default: "custom-192-168-0-101-1234"
+    openclaw_model_id_default: "google/gemma-4-e4b"
+    openclaw_model_context_window_default: 4096
+    openclaw_model_max_tokens_default: 1024
+  tasks:
+    - name: Align OpenClaw model metadata with the loaded LM Studio profile
+      ansible.builtin.shell: |
+        python3 - <<'PY'
+        import json
+        from pathlib import Path
+
+        config_path = Path("{{ openclaw_user_home }}/.openclaw/openclaw.json")
+        provider_id = "{{ openclaw_provider_id | default(openclaw_provider_id_default) }}"
+        model_id = "{{ openclaw_model_id | default(openclaw_model_id_default) }}"
+        context_window = int("{{ openclaw_model_context_window | default(openclaw_model_context_window_default) }}")
+        max_tokens = int("{{ openclaw_model_max_tokens | default(openclaw_model_max_tokens_default) }}")
+
+        data = json.loads(config_path.read_text())
+        provider = data["models"]["providers"][provider_id]
+
+        changed = False
+        for model in provider.get("models", []):
+          if model.get("id") != model_id:
+            continue
+          desired = {
+            "contextWindow": context_window,
+            "maxTokens": max_tokens,
+          }
+          for key, value in desired.items():
+            if model.get(key) != value:
+              model[key] = value
+              changed = True
+
+        if changed:
+          config_path.write_text(json.dumps(data, indent=2) + "\n")
+          print("changed")
+        else:
+          print("ok")
+        PY
+      args:
+        executable: /bin/bash
+      register: openclaw_model_tune
+      changed_when: "'changed' in openclaw_model_tune.stdout"
+
+    - name: Show tuned model metadata
+      ansible.builtin.shell: |
+        python3 - <<'PY'
+        import json
+        from pathlib import Path
+
+        config_path = Path("{{ openclaw_user_home }}/.openclaw/openclaw.json")
+        provider_id = "{{ openclaw_provider_id | default(openclaw_provider_id_default) }}"
+        model_id = "{{ openclaw_model_id | default(openclaw_model_id_default) }}"
+
+        data = json.loads(config_path.read_text())
+        provider = data["models"]["providers"][provider_id]
+        for model in provider.get("models", []):
+          if model.get("id") == model_id:
+            print(json.dumps(model, indent=2))
+            break
+        PY
+      args:
+        executable: /bin/bash
+      changed_when: false

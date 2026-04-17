@@ -15,7 +15,7 @@
 
 `2026-04-15` 기준 최신 검토 결과는 다음과 같다.
 
-- `yklee-retro` 는 조만간 다른 OS 설치 예정이므로 현재 배치 후보에서 제외
+- `bazzite` 는 새 OS 설치 후 상태를 재평가 중이므로 현재 배치 후보에서 제외
 - macOS 장비는 2대가 아니라 1대이며, `macmini-103` 이 `192.168.0.101` 과 `192.168.0.103` 두 주소를 가진다
 - 기본 주소는 `192.168.0.101` 로 본다
 - LM Studio 설치와 모델 다운로드는 완료되었으나, 원격 API는 아직 미확인이다
@@ -45,7 +45,7 @@
   - 라우팅, 프록시, 상태 점검, 경량 관리 노드에 적합
 - `plex`
   - 성능은 충분하지만 현재 미디어 호스트이므로 실험성 워크로드와 혼합하지 않는 편이 안전
-- `yklee-retro`
+- `bazzite`
   - 조만간 다른 OS 설치 예정
   - 이번 배치안의 우선 후보에서 제외
 - `macmini-103`
@@ -90,22 +90,23 @@ Gitea 공식 문서에서 확인되는 포인트:
 
 우선 설치 권장 서버:
 
-- `yklee-n5095` 또는 보류
+- `yklee-n5095`
 
 이유:
 
-- `yklee-retro` 가 후보에서 빠졌기 때문에 전용 x86 실험 노드가 하나 줄었다
-- `yklee-n5095` 는 OpenClaw를 돌릴 수는 있지만 PostgreSQL/Redis와 공존 시 역할 집중도가 높아진다
-- 따라서 OpenClaw는 `yklee-n5095` 에 임시 배치하거나, 별도 x86 노드 확보 전까지 보류하는 것이 안전하다
-- `plex`는 이미 미디어 역할이 있으므로 1순위 후보로 권장하지 않는다
+- 외부 접속 단일 진입점을 같이 맡길 서버가 필요하다
+- `yklee-n5095` 는 Ubuntu 24.04 기반으로 OpenClaw 요구사항과 잘 맞는다
+- Tailscale subnet router 와 OpenClaw control plane 을 한 호스트에 묶기 가장 자연스럽다
+- `plex`는 이미 미디어 역할이 있고 `dacpi` 는 ARM 기반이라 OpenClaw 1순위로는 덜 적합하다
 
 권장 형태:
 
 - OpenClaw 단일 노드
 - 추론은 local runtime이 아니라 별도 LLM backend 사용
-- reverse proxy 뒤에 배치
-- 외부 노출 시 TLS와 인증 토큰 강제
-- 초기에는 내부망 전용으로 시작
+- `yklee-n5095` 에 Tailscale 설치
+- `192.168.0.0/24` subnet route 광고
+- OpenClaw 는 localhost 로만 바인딩
+- 외부 노출은 public ingress 대신 `tailscale serve` 로 tailnet 내부에만 제공
 
 ### 1a. LLM Inference Backend
 
@@ -217,7 +218,7 @@ LM Studio 공식 문서 기준:
 
 이유:
 
-- `yklee-retro` 가 후보에서 제외되었기 때문에 Jenkins 전용 컨트롤러 후보가 약해졌다
+- `bazzite` 가 후보에서 제외되었기 때문에 Jenkins 전용 컨트롤러 후보가 약해졌다
 - `yklee-n5095` 에도 올릴 수는 있지만 OpenClaw/PostgreSQL/Redis까지 같이 몰리면 지나치게 집중된다
 - 따라서 Jenkins는 우선 보류하거나, 별도 x86 노드 확보 후 설치하는 쪽이 안전하다
 

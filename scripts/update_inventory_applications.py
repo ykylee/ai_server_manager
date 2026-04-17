@@ -15,6 +15,48 @@ DEPENDENCY_PARENTS = {
     "bamboo-dev-postgres": "bamboo-dev-gitea",
 }
 
+EXCLUDED_APP_NAMES = {
+    "filelight",
+    "firefox",
+    "flatseal",
+    "gear lever",
+    "gwenview",
+    "haruna",
+    "kcalc",
+    "kontainer",
+    "okular",
+    "primehack",
+    "protonplus",
+    "protontricks",
+    "retroarch",
+    "warehouse",
+    "xemu",
+}
+
+EXCLUDED_APP_ID_PREFIXES = (
+    "app.xemu.xemu",
+    "com.github.tchx84.flatseal",
+    "com.supermodel3.supermodel",
+    "com.vysp3r.protonplus",
+    "io.github.denysmb.kontainer",
+    "io.github.flattool.warehouse",
+    "io.github.shiiion.primehack",
+    "it.mijorus.gearlever",
+    "net.kuribo64.melonds",
+    "org.dolphinemu.dolphin-emu",
+    "org.kde.",
+    "org.libretro.retroarch",
+    "org.mozilla.firefox",
+    "org.ppsspp.ppsspp",
+    "org.scummvm.scummvm",
+)
+
+EXCLUDED_NAME_KEYWORDS = (
+    "browser",
+    "emulator",
+    "game",
+)
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Merge application probe results into inventory.")
@@ -41,12 +83,30 @@ def canonicalize_app(app: dict[str, object]) -> dict[str, object]:
     return cloned
 
 
+def should_track_app(app: dict[str, object]) -> bool:
+    name = str(app.get("name", "")).strip().lower()
+    display_name = str(app.get("display_name", "")).strip().lower()
+    app_id = str(app.get("app_id", "")).strip().lower()
+
+    if name in EXCLUDED_APP_NAMES:
+        return False
+    if any(keyword in name for keyword in EXCLUDED_NAME_KEYWORDS):
+        return False
+    if any(keyword in display_name for keyword in EXCLUDED_NAME_KEYWORDS):
+        return False
+    if any(app_id.startswith(prefix) for prefix in EXCLUDED_APP_ID_PREFIXES):
+        return False
+
+    return True
+
+
 def collapse_representatives(applications: list[dict[str, object]]) -> list[dict[str, object]]:
     normalized = [canonicalize_app(app) for app in applications]
-    names = {str(app.get("name", "")) for app in normalized}
+    filtered = [app for app in normalized if should_track_app(app)]
+    names = {str(app.get("name", "")) for app in filtered}
     collapsed: list[dict[str, object]] = []
 
-    for app in normalized:
+    for app in filtered:
         name = str(app.get("name", ""))
         parent = DEPENDENCY_PARENTS.get(name)
         if parent and parent in names:

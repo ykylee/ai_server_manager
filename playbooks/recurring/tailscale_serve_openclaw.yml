@@ -1,0 +1,26 @@
+---
+- name: Expose local OpenClaw through Tailscale Serve
+  hosts: "{{ openclaw_gateway_target | default('yklee-n5095') }}"
+  become: true
+  gather_facts: false
+  vars:
+    openclaw_listen_port: "{{ openclaw_listen_port | default(3000) }}"
+    openclaw_tailscale_serve_https_port: "{{ openclaw_tailscale_serve_https_port | default(443) }}"
+  tasks:
+    - name: Publish local OpenClaw to the tailnet with Tailscale Serve
+      ansible.builtin.command:
+        argv:
+          - tailscale
+          - serve
+          - --bg
+          - --https={{ openclaw_tailscale_serve_https_port }}
+          - localhost:{{ openclaw_listen_port }}
+      register: tailscale_serve_openclaw
+      changed_when: tailscale_serve_openclaw.rc == 0
+
+    - name: Show how to inspect Serve status
+      ansible.builtin.debug:
+        msg:
+          - "Check the published OpenClaw URL with 'tailscale serve status' on the gateway host."
+          - "Keep OpenClaw bound to localhost and use Tailscale Serve for private tailnet-only exposure."
+

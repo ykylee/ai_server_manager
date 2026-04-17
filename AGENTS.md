@@ -208,6 +208,7 @@ Do not preserve stale host-specific warnings after the underlying issue has been
 - Docker containers and `systemd` services should be clearly distinguished.
 - Low-value common services such as `cups`, `xrdp`, and `openvpn` can be excluded from the default application summary.
 - Dependent components such as helper databases or sidecars should usually collapse into their parent application when possible.
+- End-user browsers, simple desktop utilities, games, and emulators should usually be excluded from the default managed-application inventory unless there is a clear operational reason to track them.
 
 ## Current Operational Exception
 

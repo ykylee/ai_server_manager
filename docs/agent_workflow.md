@@ -197,7 +197,7 @@ Expected output:
 
 ## Current host mapping from your inventory
 
-- `yklee-retro`: `lab`, Ubuntu-based experimental or general-purpose node
+- `bazzite`: `lab`, Bazzite-based experimental or general-purpose node
 - `yklee-n5095`: `general`, Ubuntu-based low-power node
 - `plex`: `media`, likely media service host
 - `dacpi`: `edge`, Raspberry Pi based auxiliary node

@@ -1,0 +1,114 @@
+---
+- name: Repair OpenClaw tailnet access on an existing gateway host
+  hosts: "{{ openclaw_gateway_target | default('yklee-n5095') }}"
+  become: true
+  gather_facts: true
+  vars:
+    openclaw_user: "{{ ansible_user }}"
+    openclaw_user_home: "/home/{{ ansible_user }}"
+    openclaw_npm_prefix: "/home/{{ ansible_user }}/.npm-global"
+    openclaw_gateway_bind: "{{ openclaw_gateway_bind | default('tailnet') }}"
+    openclaw_control_ui_allowed_origins: "{{ openclaw_control_ui_allowed_origins | default([]) }}"
+    openclaw_control_ui_allow_insecure_auth: "{{ openclaw_control_ui_allow_insecure_auth | default(true) }}"
+    openclaw_control_ui_disable_device_auth: "{{ openclaw_control_ui_disable_device_auth | default(true) }}"
+  tasks:
+    - name: Set OpenClaw gateway bind mode
+      become_user: "{{ openclaw_user }}"
+      ansible.builtin.command:
+        argv:
+          - "{{ openclaw_npm_prefix }}/bin/openclaw"
+          - config
+          - set
+          - gateway.bind
+          - "{{ openclaw_gateway_bind }}"
+      environment:
+        HOME: "{{ openclaw_user_home }}"
+        PATH: "/usr/bin:/bin:/usr/local/bin:{{ openclaw_npm_prefix }}/bin"
+      register: openclaw_bind_config
+      changed_when: "'Config overwrite' in openclaw_bind_config.stdout"
+
+    - name: Set OpenClaw Control UI allowed origins
+      become_user: "{{ openclaw_user }}"
+      ansible.builtin.command:
+        argv:
+          - "{{ openclaw_npm_prefix }}/bin/openclaw"
+          - config
+          - set
+          - gateway.controlUi.allowedOrigins
+          - "{{ openclaw_control_ui_allowed_origins | to_json }}"
+          - --strict-json
+      environment:
+        HOME: "{{ openclaw_user_home }}"
+        PATH: "/usr/bin:/bin:/usr/local/bin:{{ openclaw_npm_prefix }}/bin"
+      register: openclaw_allowed_origins
+      changed_when: "'Config overwrite' in openclaw_allowed_origins.stdout"
+      when: openclaw_control_ui_allowed_origins | length > 0
+
+    - name: Allow insecure auth for non-HTTPS tailnet testing
+      become_user: "{{ openclaw_user }}"
+      ansible.builtin.command:
+        argv:
+          - "{{ openclaw_npm_prefix }}/bin/openclaw"
+          - config
+          - set
+          - gateway.controlUi.allowInsecureAuth
+          - "{{ openclaw_control_ui_allow_insecure_auth | to_json }}"
+          - --strict-json
+      environment:
+        HOME: "{{ openclaw_user_home }}"
+        PATH: "/usr/bin:/bin:/usr/local/bin:{{ openclaw_npm_prefix }}/bin"
+      register: openclaw_insecure_auth
+      changed_when: "'Config overwrite' in openclaw_insecure_auth.stdout"
+
+    - name: Disable device identity requirement for non-HTTPS tailnet testing
+      become_user: "{{ openclaw_user }}"
+      ansible.builtin.command:
+        argv:
+          - "{{ openclaw_npm_prefix }}/bin/openclaw"
+          - config
+          - set
+          - gateway.controlUi.dangerouslyDisableDeviceAuth
+          - "{{ openclaw_control_ui_disable_device_auth | to_json }}"
+          - --strict-json
+      environment:
+        HOME: "{{ openclaw_user_home }}"
+        PATH: "/usr/bin:/bin:/usr/local/bin:{{ openclaw_npm_prefix }}/bin"
+      register: openclaw_device_auth
+      changed_when: "'Config overwrite' in openclaw_device_auth.stdout"
+
+    - name: Restart OpenClaw gateway service
+      become_user: "{{ openclaw_user }}"
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - --user
+          - restart
+          - openclaw-gateway
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.user_uid }}"
+      changed_when: false
+
+    - name: Verify OpenClaw gateway service is active
+      become_user: "{{ openclaw_user }}"
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - --user
+          - is-active
+          - openclaw-gateway
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.user_uid }}"
+      changed_when: false
+
+    - name: Verify configured bind mode
+      become_user: "{{ openclaw_user }}"
+      ansible.builtin.command:
+        argv:
+          - "{{ openclaw_npm_prefix }}/bin/openclaw"
+          - config
+          - get
+          - gateway.bind
+      environment:
+        HOME: "{{ openclaw_user_home }}"
+        PATH: "/usr/bin:/bin:/usr/local/bin:{{ openclaw_npm_prefix }}/bin"
+      changed_when: false

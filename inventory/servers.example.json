@@ -65,6 +65,7 @@
           "memory_gib": 16.0
         },
         "storage": {
+          "root_mountpoint": "/",
           "root_total": "512G",
           "root_used": "120G",
           "root_free": "360G",

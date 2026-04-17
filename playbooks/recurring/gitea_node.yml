@@ -1,0 +1,135 @@
+---
+- name: Configure Gitea application nodes
+  hosts: "{{ gitea_target | default('deskpi1:deskpi2') }}"
+  become: true
+  gather_facts: true
+  vars:
+    gitea_package_name: "{{ gitea_package_name | default('gitea') }}"
+    gitea_user: "{{ gitea_user | default('git') }}"
+    gitea_group: "{{ gitea_group | default('git') }}"
+    gitea_config_dir: "/etc/gitea"
+    gitea_data_dir: "/var/lib/gitea"
+    gitea_root_url: "{{ gitea_root_url | default('http://gitea.local/') }}"
+    gitea_domain: "{{ gitea_domain | default('gitea.local') }}"
+    gitea_http_port: "{{ gitea_http_port | default(3000) }}"
+    gitea_ssh_port: "{{ gitea_ssh_port | default(2222) }}"
+    gitea_shared_nfs_server: "{{ gitea_shared_nfs_server | default('') }}"
+    gitea_shared_nfs_export: "{{ gitea_shared_nfs_export | default('') }}"
+    gitea_db_host: "{{ gitea_db_host | default('127.0.0.1:5432') }}"
+    gitea_db_name: "{{ gitea_db_name | default('gitea') }}"
+    gitea_db_user: "{{ gitea_db_user | default('gitea') }}"
+    gitea_db_password: "{{ gitea_db_password | default('') }}"
+    gitea_redis_address: "{{ gitea_redis_address | default('127.0.0.1:6379') }}"
+    gitea_redis_password: "{{ gitea_redis_password | default('') }}"
+    gitea_shared_path: "{{ gitea_shared_path | default('/srv/gitea/shared') }}"
+    gitea_secret_key: "{{ gitea_secret_key | default('') }}"
+    gitea_internal_token: "{{ gitea_internal_token | default('') }}"
+    gitea_lfs_start_server: "{{ gitea_lfs_start_server | default(true) }}"
+  tasks:
+    - name: Ensure Gitea package and NFS client support are installed
+      ansible.builtin.apt:
+        name:
+          - "{{ gitea_package_name }}"
+          - nfs-common
+        state: present
+        update_cache: true
+
+    - name: Ensure Gitea configuration directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ gitea_user }}"
+        group: "{{ gitea_group }}"
+        mode: "0755"
+      loop:
+        - "{{ gitea_config_dir }}"
+        - "{{ gitea_data_dir }}"
+        - "{{ gitea_shared_path }}"
+
+    - name: Mount shared NFS storage when export information is provided
+      ansible.posix.mount:
+        path: "{{ gitea_shared_path }}"
+        src: "{{ gitea_shared_nfs_server }}:{{ gitea_shared_nfs_export }}"
+        fstype: nfs
+        opts: defaults,_netdev
+        state: mounted
+      when:
+        - gitea_shared_nfs_server | length > 0
+        - gitea_shared_nfs_export | length > 0
+
+    - name: Deploy Gitea application config
+      ansible.builtin.copy:
+        dest: "{{ gitea_config_dir }}/app.ini"
+        owner: "{{ gitea_user }}"
+        group: "{{ gitea_group }}"
+        mode: "0640"
+        content: |
+          APP_NAME = Home Lab Gitea
+          RUN_USER = {{ gitea_user }}
+          RUN_MODE = prod
+
+          [server]
+          DOMAIN = {{ gitea_domain }}
+          ROOT_URL = {{ gitea_root_url }}
+          HTTP_PORT = {{ gitea_http_port }}
+          SSH_PORT = {{ gitea_ssh_port }}
+
+          [database]
+          DB_TYPE = postgres
+          HOST = {{ gitea_db_host }}
+          NAME = {{ gitea_db_name }}
+          USER = {{ gitea_db_user }}
+          PASSWD = {{ gitea_db_password }}
+          SSL_MODE = disable
+
+          [session]
+          PROVIDER = redis
+          PROVIDER_CONFIG = network=tcp,addr={{ gitea_redis_address }},password={{ gitea_redis_password }},db=0,pool_size=100,idle_timeout=180
+
+          [cache]
+          ADAPTER = redis
+          HOST = redis+socket://:{{ gitea_redis_password }}@{{ gitea_redis_address }}/0?pool_size=100&idle_timeout=180s
+
+          [queue]
+          TYPE = redis
+          CONN_STR = redis://:{{ gitea_redis_password }}@{{ gitea_redis_address }}/0
+
+          [repository]
+          ROOT = {{ gitea_shared_path }}/repositories
+
+          [storage]
+          STORAGE_TYPE = local
+          PATH = {{ gitea_shared_path }}/data
+
+          [security]
+          SECRET_KEY = {{ gitea_secret_key }}
+          INTERNAL_TOKEN = {{ gitea_internal_token }}
+
+          [lfs]
+          START_SERVER = {{ 'true' if gitea_lfs_start_server else 'false' }}
+          PATH = {{ gitea_shared_path }}/lfs
+      notify: Restart Gitea
+
+    - name: Ensure shared subdirectories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ gitea_user }}"
+        group: "{{ gitea_group }}"
+        mode: "0755"
+      loop:
+        - "{{ gitea_shared_path }}/repositories"
+        - "{{ gitea_shared_path }}/data"
+        - "{{ gitea_shared_path }}/lfs"
+
+    - name: Ensure Gitea service is enabled and started
+      ansible.builtin.service:
+        name: gitea
+        enabled: true
+        state: started
+
+  handlers:
+    - name: Restart Gitea
+      ansible.builtin.service:
+        name: gitea
+        state: restarted

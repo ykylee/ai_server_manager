@@ -1,0 +1,5 @@
+---
+- import_playbook: tailscale_subnet_router.yml
+- import_playbook: openclaw_gateway_host_prereqs.yml
+- import_playbook: tailscale_serve_openclaw.yml
+

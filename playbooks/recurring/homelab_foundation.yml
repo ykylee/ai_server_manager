@@ -1,0 +1,6 @@
+---
+- import_playbook: postgresql_single_node.yml
+- import_playbook: redis_single_node.yml
+- import_playbook: nfs_server.yml
+- import_playbook: haproxy_gitea.yml
+

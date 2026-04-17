@@ -1,0 +1,19 @@
+---
+# Copy this file to inventory/remote_gateway.private.yml and replace placeholders.
+
+tailscale_gateway_target: "yklee-n5095"
+tailscale_auth_key: "replace_me"
+tailscale_login_server: "https://controlplane.tailscale.com"
+tailscale_hostname: "homelab-gateway"
+tailscale_advertise_routes: "192.168.0.0/24"
+tailscale_advertise_tags: "tag:homelab-gateway"
+tailscale_accept_dns: false
+tailscale_enable_ssh: true
+
+openclaw_gateway_target: "yklee-n5095"
+openclaw_bind_host: "127.0.0.1"
+openclaw_listen_port: 3000
+openclaw_tailscale_serve_https_port: 443
+openclaw_lmstudio_base_url: "http://192.168.0.101:1234/v1"
+openclaw_model_name: "fill_after_lmstudio_models_check"
+

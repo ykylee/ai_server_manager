@@ -14,6 +14,8 @@ def infer_role(name: str) -> str:
         return "media"
     if "mac" in lowered:
         return "general"
+    if "bazzite" in lowered:
+        return "lab"
     if "pi" in lowered:
         return "edge"
     if "retro" in lowered:
@@ -27,6 +29,8 @@ def infer_platform_family(os_name: str) -> str:
     lowered_os = os_name.lower()
     if "macos" in lowered_os or "mac os" in lowered_os or "os x" in lowered_os:
         return "macos"
+    if "bazzite" in lowered_os or "fedora" in lowered_os:
+        return "linux"
     if "ubuntu" in lowered_os or "debian" in lowered_os or "raspberry pi" in lowered_os:
         return "linux"
     return "unknown"
@@ -40,6 +44,13 @@ def infer_tags(name: str, os_name: str) -> list[str]:
     if "ubuntu" in lowered_os:
         tags.append("linux")
         tags.append("ubuntu")
+    if "bazzite" in lowered_os:
+        tags.append("linux")
+        tags.append("bazzite")
+        tags.append("fedora_family")
+    if "fedora" in lowered_os:
+        tags.append("linux")
+        tags.append("fedora_family")
     if "macos" in lowered_os or "mac os" in lowered_os or "os x" in lowered_os:
         tags.append("macos")
     if "raspberry pi" in lowered_os:
@@ -132,6 +143,7 @@ def build_inventory(source: dict[str, dict[str, str]]) -> dict[str, object]:
                         "memory_gib": None,
                     },
                     "storage": {
+                        "root_mountpoint": None,
                         "root_total": None,
                         "root_used": None,
                         "root_free": None,

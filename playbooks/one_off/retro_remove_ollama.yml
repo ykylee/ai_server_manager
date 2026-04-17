@@ -1,6 +1,6 @@
 ---
-- name: Remove ollama and downloaded models from yklee-retro
-  hosts: yklee-retro
+- name: Remove ollama and downloaded models from bazzite
+  hosts: bazzite
   become: false
   gather_facts: false
   tasks:

@@ -1,6 +1,8 @@
 server_list.json
 inventory/servers.private.json
 inventory/ansible_hosts.private.yml
+inventory/*.private.yml
+inventory/remote_gateway.private.yml
 reports/server_probe.json
 reports/server_probe.md
 reports/status_briefing.json

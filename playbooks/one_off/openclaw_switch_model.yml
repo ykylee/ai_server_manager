@@ -1,0 +1,105 @@
+---
+- name: Switch OpenClaw to a different LM Studio model
+  hosts: "{{ openclaw_gateway_target | default('yklee-n5095') }}"
+  become: false
+  gather_facts: false
+  vars:
+    openclaw_user_home: "/home/{{ ansible_user }}"
+    openclaw_provider_id_default: "custom-192-168-0-101-1234"
+    openclaw_old_model_id_default: "google/gemma-4-e4b"
+    openclaw_new_model_id_default: "google/gemma-4-e2b"
+    openclaw_new_model_name_default: "google/gemma-4-e2b (Custom Provider)"
+    openclaw_model_context_window_default: 32768
+    openclaw_model_max_tokens_default: 1024
+  tasks:
+    - name: Switch OpenClaw primary model and provider catalog entry
+      ansible.builtin.shell: |
+        python3 - <<'PY'
+        import json
+        from pathlib import Path
+
+        config_path = Path("{{ openclaw_user_home }}/.openclaw/openclaw.json")
+        provider_id = "{{ openclaw_provider_id | default(openclaw_provider_id_default) }}"
+        old_model_id = "{{ openclaw_old_model_id | default(openclaw_old_model_id_default) }}"
+        new_model_id = "{{ openclaw_new_model_id | default(openclaw_new_model_id_default) }}"
+        new_model_name = "{{ openclaw_new_model_name | default(openclaw_new_model_name_default) }}"
+        context_window = int("{{ openclaw_model_context_window | default(openclaw_model_context_window_default) }}")
+        max_tokens = int("{{ openclaw_model_max_tokens | default(openclaw_model_max_tokens_default) }}")
+
+        data = json.loads(config_path.read_text())
+        provider = data["models"]["providers"][provider_id]
+        models = provider.get("models", [])
+
+        replacement = {
+          "id": new_model_id,
+          "name": new_model_name,
+          "contextWindow": context_window,
+          "maxTokens": max_tokens,
+          "input": ["text"],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+          },
+          "reasoning": False,
+        }
+
+        found = False
+        changed = False
+        for idx, model in enumerate(models):
+          if model.get("id") == new_model_id:
+            found = True
+            if model != replacement:
+              models[idx] = replacement
+              changed = True
+            break
+
+        if not found:
+          models[:] = [m for m in models if m.get("id") != old_model_id]
+          models.append(replacement)
+          changed = True
+
+        primary = f"{provider_id}/{new_model_id}"
+        if data["agents"]["defaults"]["model"].get("primary") != primary:
+          data["agents"]["defaults"]["model"]["primary"] = primary
+          changed = True
+
+        agent_models = data["agents"]["defaults"].setdefault("models", {})
+        if primary not in agent_models:
+          agent_models[primary] = {}
+          changed = True
+
+        old_primary = f"{provider_id}/{old_model_id}"
+        if old_primary in agent_models:
+          del agent_models[old_primary]
+          changed = True
+
+        config_path.write_text(json.dumps(data, indent=2) + "\n")
+        print("changed" if changed else "ok")
+        PY
+      args:
+        executable: /bin/bash
+      register: openclaw_switch_model
+      changed_when: "'changed' in openclaw_switch_model.stdout"
+
+    - name: Show updated OpenClaw default model config
+      ansible.builtin.shell: |
+        python3 - <<'PY'
+        import json
+        from pathlib import Path
+
+        config_path = Path("{{ openclaw_user_home }}/.openclaw/openclaw.json")
+        provider_id = "{{ openclaw_provider_id | default(openclaw_provider_id_default) }}"
+        model_id = "{{ openclaw_new_model_id | default(openclaw_new_model_id_default) }}"
+
+        data = json.loads(config_path.read_text())
+        print(json.dumps(data["agents"]["defaults"], indent=2))
+        for model in data["models"]["providers"][provider_id].get("models", []):
+          if model.get("id") == model_id:
+            print(json.dumps(model, indent=2))
+            break
+        PY
+      args:
+        executable: /bin/bash
+      changed_when: false

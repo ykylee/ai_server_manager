@@ -1,0 +1,116 @@
+---
+- name: Configure single-node PostgreSQL for lab services
+  hosts: "{{ postgresql_target | default('yklee-n5095') }}"
+  become: true
+  gather_facts: true
+  vars:
+    postgresql_packages:
+      - postgresql
+      - postgresql-client
+      - python3-psycopg2
+    postgresql_service_name: postgresql
+    postgresql_listen_addresses: "{{ postgresql_listen_addresses | default('127.0.0.1') }}"
+    postgresql_allowed_subnet: "{{ postgresql_allowed_subnet | default('127.0.0.1/32') }}"
+  tasks:
+    - name: Ensure PostgreSQL packages are installed
+      ansible.builtin.apt:
+        name: "{{ postgresql_packages }}"
+        state: present
+        update_cache: true
+
+    - name: Discover PostgreSQL cluster metadata
+      ansible.builtin.command:
+        argv:
+          - pg_lsclusters
+          - --no-header
+      register: postgresql_clusters
+      changed_when: false
+
+    - name: Ensure at least one PostgreSQL cluster exists
+      ansible.builtin.assert:
+        that:
+          - postgresql_clusters.stdout_lines | length > 0
+        fail_msg: "No PostgreSQL cluster discovered after package installation"
+
+    - name: Derive PostgreSQL config paths from discovered cluster
+      ansible.builtin.set_fact:
+        postgresql_data_version: "{{ postgresql_clusters.stdout_lines[0].split()[0] }}"
+        postgresql_conf_dir: "/etc/postgresql/{{ postgresql_clusters.stdout_lines[0].split()[0] }}/main"
+        postgresql_hba_path: "/etc/postgresql/{{ postgresql_clusters.stdout_lines[0].split()[0] }}/main/pg_hba.conf"
+        postgresql_conf_path: "/etc/postgresql/{{ postgresql_clusters.stdout_lines[0].split()[0] }}/main/postgresql.conf"
+
+    - name: Ensure PostgreSQL listens on requested interfaces
+      ansible.builtin.lineinfile:
+        path: "{{ postgresql_conf_path }}"
+        regexp: "^#?listen_addresses\\s*="
+        line: "listen_addresses = '{{ postgresql_listen_addresses }}'"
+      notify: Restart PostgreSQL
+
+    - name: Allow PostgreSQL access from lab subnet
+      ansible.builtin.lineinfile:
+        path: "{{ postgresql_hba_path }}"
+        line: "host    all             all             {{ postgresql_allowed_subnet }}            scram-sha-256"
+        insertafter: "^# IPv4 local connections:"
+      notify: Restart PostgreSQL
+
+    - name: Ensure PostgreSQL service is enabled and started
+      ansible.builtin.service:
+        name: "{{ postgresql_service_name }}"
+        enabled: true
+        state: started
+
+    - name: Ensure Gitea database exists when credentials are provided
+      become_user: postgres
+      ansible.builtin.shell: |
+        set -euo pipefail
+        if psql -tAc "SELECT 1 FROM pg_database WHERE datname='{{ postgresql_gitea_db_name }}'" | grep -q 1; then
+          exit 0
+        fi
+        createdb "{{ postgresql_gitea_db_name }}"
+        echo changed
+      args:
+        executable: /bin/bash
+      when:
+        - postgresql_gitea_db_name is defined
+        - postgresql_gitea_db_name | length > 0
+      changed_when: "'changed' in postgresql_create_db.stdout"
+      register: postgresql_create_db
+
+    - name: Ensure Gitea PostgreSQL role exists when credentials are provided
+      become_user: postgres
+      ansible.builtin.shell: |
+        set -euo pipefail
+        if psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='{{ postgresql_gitea_db_user }}'" | grep -q 1; then
+          exit 0
+        fi
+        psql -c "CREATE ROLE {{ postgresql_gitea_db_user }} LOGIN PASSWORD '{{ postgresql_gitea_db_password }}'"
+        echo changed
+      args:
+        executable: /bin/bash
+      when:
+        - postgresql_gitea_db_user is defined
+        - postgresql_gitea_db_user | length > 0
+        - postgresql_gitea_db_password is defined
+        - postgresql_gitea_db_password | length > 0
+      changed_when: "'changed' in postgresql_create_role.stdout"
+      register: postgresql_create_role
+
+    - name: Ensure Gitea DB privileges are granted when credentials are provided
+      become_user: postgres
+      ansible.builtin.shell: |
+        set -euo pipefail
+        psql -d "{{ postgresql_gitea_db_name }}" -c "GRANT ALL PRIVILEGES ON DATABASE {{ postgresql_gitea_db_name }} TO {{ postgresql_gitea_db_user }};"
+      args:
+        executable: /bin/bash
+      when:
+        - postgresql_gitea_db_name is defined
+        - postgresql_gitea_db_name | length > 0
+        - postgresql_gitea_db_user is defined
+        - postgresql_gitea_db_user | length > 0
+      changed_when: false
+
+  handlers:
+    - name: Restart PostgreSQL
+      ansible.builtin.service:
+        name: "{{ postgresql_service_name }}"
+        state: restarted

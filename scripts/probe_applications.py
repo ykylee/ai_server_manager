@@ -22,6 +22,7 @@ APP_KEYWORDS = (
     "guac",
     "guacamole",
     "jenkins",
+    "openclaw",
     "ollama",
     "plex",
     "postgres",
@@ -194,7 +195,62 @@ if docker_path.returncode == 0 and docker_path.stdout.strip():
             }
         )
 
-print(json.dumps({"applications": services + containers}))
+podman_containers = []
+podman_path = subprocess.run(["sh", "-lc", "command -v podman"], capture_output=True, text=True)
+if podman_path.returncode == 0 and podman_path.stdout.strip():
+    podman_raw = run(
+        [
+            "podman",
+            "ps",
+            "--format",
+            "{{.Names}}|{{.Image}}|{{.Status}}",
+        ]
+    )
+    for line in podman_raw.splitlines():
+        if not line.strip():
+            continue
+        name, image, status = (line.split("|", 2) + ["", ""])[:3]
+        podman_containers.append(
+            {
+                "name": name,
+                "kind": "podman_container",
+                "manager": "podman",
+                "container_name": name,
+                "image": image,
+                "state": "running" if status.startswith("Up") else "unknown",
+                "status_text": status,
+            }
+        )
+
+flatpak_apps = []
+flatpak_path = subprocess.run(["sh", "-lc", "command -v flatpak"], capture_output=True, text=True)
+if flatpak_path.returncode == 0 and flatpak_path.stdout.strip():
+    flatpak_raw = run(
+        [
+            "flatpak",
+            "list",
+            "--app",
+            "--columns=application,name,version,origin",
+        ]
+    )
+    for line in flatpak_raw.splitlines():
+        if not line.strip():
+            continue
+        app_id, name, version, origin = (line.split("\t") + ["", "", "", ""])[:4]
+        flatpak_apps.append(
+            {
+                "name": name or app_id,
+                "kind": "flatpak_app",
+                "manager": "flatpak",
+                "app_id": app_id,
+                "display_name": name or None,
+                "version": version or None,
+                "origin": origin or None,
+                "state": "installed",
+            }
+        )
+
+print(json.dumps({"applications": services + containers + podman_containers + flatpak_apps}))
 """
 
 

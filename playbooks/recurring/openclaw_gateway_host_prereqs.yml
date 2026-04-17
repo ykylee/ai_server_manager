@@ -1,0 +1,75 @@
+---
+- name: Prepare OpenClaw gateway host
+  hosts: "{{ openclaw_gateway_target | default('yklee-n5095') }}"
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Ensure OpenClaw host prerequisites are present
+      ansible.builtin.apt:
+        name:
+          - build-essential
+          - ca-certificates
+          - curl
+          - git
+        state: present
+        update_cache: true
+
+    - name: Install NodeSource repository for Node.js 22 when absent
+      ansible.builtin.shell: |
+        set -euo pipefail
+        curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+      args:
+        executable: /bin/bash
+        creates: /etc/apt/sources.list.d/nodesource.list
+
+    - name: Ensure Node.js is installed
+      ansible.builtin.apt:
+        name: nodejs
+        state: present
+        update_cache: true
+
+    - name: Ensure OpenClaw CLI is installed globally
+      ansible.builtin.command:
+        argv:
+          - npm
+          - install
+          - -g
+          - openclaw@latest
+      register: openclaw_npm_install
+      changed_when: "'changed' in (openclaw_npm_install.stdout | lower) or 'added' in (openclaw_npm_install.stdout | lower) or 'updated' in (openclaw_npm_install.stdout | lower)"
+
+    - name: Ensure OpenClaw configuration directory exists
+      ansible.builtin.file:
+        path: /etc/openclaw
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Write OpenClaw gateway environment example
+      ansible.builtin.copy:
+        dest: /etc/openclaw/openclaw.env.example
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          # Copy to /etc/openclaw/openclaw.env and fill real values before onboarding.
+          OPENCLAW_HOST={{ openclaw_bind_host | default('127.0.0.1') }}
+          OPENCLAW_API_PORT={{ openclaw_listen_port | default(3000) }}
+          # If LM Studio requires an auth token, keep it outside the repo and export it here.
+          OPENAI_API_KEY=replace_me_if_required
+          # OpenClaw supports OpenAI-compatible providers via base_url in its runtime config.
+          # Recommended LM Studio endpoint:
+          # {{ openclaw_lmstudio_base_url | default('http://192.168.0.101:1234/v1') }}
+          # Verify model name first with:
+          # curl {{ openclaw_lmstudio_base_url | default('http://192.168.0.101:1234/v1') }}/models
+          # Recommended initial model:
+          # {{ openclaw_model_name | default('fill_after_lmstudio_models_check') }}
+
+    - name: Verify OpenClaw CLI is available
+      ansible.builtin.command:
+        argv:
+          - openclaw
+          - --version
+      changed_when: false
+

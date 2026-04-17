@@ -18,6 +18,8 @@ This repository is a starter workflow for managing home-lab style servers with A
 - `docs/full_onboarding_workflow.md` describes the default end-to-end onboarding flow from registration through reporting.
 - `docs/reporting_workflow.md` describes how to generate a fleet briefing.
 - `docs/application_workflow.md` describes how to inventory and manage applications on each host.
+- `docs/homelab_bootstrap_workflow.md` describes the first reusable rollout path for the current Gitea-focused home-lab stack.
+- `docs/tailscale_openclaw_gateway_workflow.md` describes the remote-access gateway pattern with Tailscale, OpenClaw, and LM Studio.
 - `playbooks/recurring/` contains reusable operational playbooks.
 - `playbooks/one_off/` contains issue-specific or one-time corrective playbooks.
 
@@ -108,6 +110,33 @@ python3 scripts/update_inventory_applications.py \
 
 ```bash
 python3 scripts/run_reporting_workflow.py
+```
+
+## Start the current home-lab stack
+
+```bash
+cp inventory/lab_stack.example.yml inventory/lab_stack.private.yml
+
+ansible-playbook \
+  -i inventory/ansible_hosts.private.yml \
+  playbooks/recurring/homelab_foundation.yml \
+  -e @inventory/lab_stack.private.yml
+
+ansible-playbook \
+  -i inventory/ansible_hosts.private.yml \
+  playbooks/recurring/homelab_gitea_lab.yml \
+  -e @inventory/lab_stack.private.yml
+```
+
+## Prepare a remote gateway with Tailscale and OpenClaw
+
+```bash
+cp inventory/remote_gateway.example.yml inventory/remote_gateway.private.yml
+
+ansible-playbook \
+  -i inventory/ansible_hosts.private.yml \
+  playbooks/recurring/remote_gateway_stack.yml \
+  -e @inventory/remote_gateway.private.yml
 ```
 
 ## Operating model

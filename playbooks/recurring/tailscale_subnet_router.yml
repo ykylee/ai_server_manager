@@ -1,0 +1,75 @@
+---
+- name: Configure Tailscale subnet router gateway
+  hosts: "{{ tailscale_gateway_target | default('yklee-n5095') }}"
+  become: true
+  gather_facts: true
+  vars:
+    tailscale_login_server: "https://controlplane.tailscale.com"
+    tailscale_hostname: "{{ inventory_hostname }}"
+    tailscale_advertise_routes: "192.168.0.0/24"
+    tailscale_advertise_tags: ""
+    tailscale_accept_dns: false
+    tailscale_enable_ssh: true
+  tasks:
+    - name: Ensure Tailscale install prerequisites are present
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+        state: present
+        update_cache: true
+
+    - name: Install Tailscale with official Linux installer when absent
+      ansible.builtin.shell: |
+        set -euo pipefail
+        curl -fsSL https://tailscale.com/install.sh | sh
+      args:
+        executable: /bin/bash
+        creates: /usr/bin/tailscale
+
+    - name: Ensure IPv4 forwarding is enabled for subnet routing
+      ansible.posix.sysctl:
+        name: net.ipv4.ip_forward
+        value: "1"
+        state: present
+        sysctl_set: true
+        reload: true
+
+    - name: Ensure IPv6 forwarding is enabled for future dual-stack routing
+      ansible.posix.sysctl:
+        name: net.ipv6.conf.all.forwarding
+        value: "1"
+        state: present
+        sysctl_set: true
+        reload: true
+
+    - name: Ensure tailscaled service is enabled and started
+      ansible.builtin.service:
+        name: tailscaled
+        enabled: true
+        state: started
+
+    - name: Join tailnet and advertise subnet route
+      ansible.builtin.command:
+        argv:
+          - tailscale
+          - up
+          - --auth-key={{ tailscale_auth_key }}
+          - --login-server={{ tailscale_login_server }}
+          - --hostname={{ tailscale_hostname }}
+          - --advertise-routes={{ tailscale_advertise_routes }}
+          - --accept-dns={{ 'true' if tailscale_accept_dns else 'false' }}
+          - --ssh={{ 'true' if tailscale_enable_ssh else 'false' }}
+          - --advertise-tags={{ tailscale_advertise_tags }}
+      no_log: true
+      register: tailscale_up
+      changed_when: tailscale_up.rc == 0
+      when:
+        - tailscale_auth_key is defined
+        - tailscale_auth_key | length > 0
+
+    - name: Show reminder about route approval
+      ansible.builtin.debug:
+        msg:
+          - "Approve the advertised subnet route {{ tailscale_advertise_routes }} in the Tailscale admin console."
+          - "Clients on Linux must enable route acceptance with 'tailscale set --accept-routes' when needed."
