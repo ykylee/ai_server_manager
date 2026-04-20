@@ -1,0 +1,68 @@
+{
+	"bazzite": {
+		"ip": "192.168.0.122",
+		"id": "yklee",
+		"pw": "yklee12!",
+		"os": "Bazzite"
+	},
+	"yklee-n5095": {
+		"ip": "192.168.0.38",
+		"id": "yklee",
+		"pw": "yklee12!",
+		"os": "Ubuntu 24.04.4 LTS"
+	},
+	"plex": {
+		"ip": "192.168.0.121",
+		"id": "yklee",
+		"pw": "yklee12!",
+		"os": "Ubuntu 25.10"
+	},
+	"dacpi": {
+		"ip": "192.168.0.86",
+		"id": "pi",
+		"pw": "pi12!",
+		"os": "Debian GNU/Linux 13 (trixie)"
+	},
+	"deskpi1": {
+		"ip": "192.168.0.46",
+		"id": "pi",
+		"pw": "pi12!",
+		"os": "Debian GNU/Linux 13 (trixie)"
+	},
+	"deskpi2": {
+		"ip": "192.168.0.43",
+		"id": "pi",
+		"pw": "pi12!",
+		"os": "Debian GNU/Linux 13 (trixie)"
+	},
+	"deskpi3": {
+		"ip": "192.168.0.42",
+		"id": "pi",
+		"pw": "pi12!",
+		"os": "Debian GNU/Linux 13 (trixie)"
+	},
+	"deskpi4": {
+		"ip": "192.168.0.41",
+		"id": "pi",
+		"pw": "pi12!",
+		"os": "Debian GNU/Linux 13 (trixie)"
+	},
+	"deskpi5": {
+		"ip": "192.168.0.45",
+		"id": "pi",
+		"pw": "pi12!",
+		"os": "Debian GNU/Linux 13 (trixie)"
+	},
+	"deskpi6": {
+		"ip": "192.168.0.44",
+		"id": "pi",
+		"pw": "pi12!",
+		"os": "Debian GNU/Linux 13 (trixie)"
+	},
+	"macmini-103": {
+		"ip": "192.168.0.101",
+		"id": "",
+		"pw": "",
+		"os": "macOS (draft)"
+	}
+}

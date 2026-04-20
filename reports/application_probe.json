@@ -1,0 +1,389 @@
+{
+  "generated_at": "2026-04-18T13:23:11.819086+00:00",
+  "inventory": "inventory/servers.private.json",
+  "results": [
+    {
+      "name": "dacpi",
+      "host": "192.168.0.86",
+      "reachable": true,
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "{\"applications\": []}",
+      "applications": []
+    },
+    {
+      "name": "deskpi1",
+      "host": "192.168.0.46",
+      "reachable": true,
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "{\"applications\": []}",
+      "applications": []
+    },
+    {
+      "name": "deskpi2",
+      "host": "192.168.0.43",
+      "reachable": true,
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "{\"applications\": []}",
+      "applications": []
+    },
+    {
+      "name": "deskpi3",
+      "host": "192.168.0.42",
+      "reachable": true,
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "{\"applications\": []}",
+      "applications": []
+    },
+    {
+      "name": "deskpi4",
+      "host": "192.168.0.41",
+      "reachable": true,
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "{\"applications\": []}",
+      "applications": []
+    },
+    {
+      "name": "deskpi5",
+      "host": "192.168.0.45",
+      "reachable": true,
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "{\"applications\": []}",
+      "applications": []
+    },
+    {
+      "name": "deskpi6",
+      "host": "192.168.0.44",
+      "reachable": true,
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "{\"applications\": []}",
+      "applications": []
+    },
+    {
+      "name": "plex",
+      "host": "192.168.0.121",
+      "reachable": true,
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "{\"applications\": [{\"name\": \"code-server@yklee\", \"kind\": \"systemd_service\", \"manager\": \"systemd\", \"unit\": \"code-server@yklee.service\", \"state\": \"active\", \"substate\": \"running\", \"enabled\": true, \"description\": \"code-server\"}, {\"name\": \"containerd\", \"kind\": \"systemd_service\", \"manager\": \"systemd\", \"unit\": \"containerd.service\", \"state\": \"active\", \"substate\": \"running\", \"enabled\": true, \"description\": \"containerd container runtime\"}, {\"name\": \"docker\", \"kind\": \"systemd_service\", \"manager\": \"systemd\", \"unit\": \"docker.service\", \"state\": \"active\", \"substate\": \"running\", \"enabled\": true, \"description\": \"Docker Application Container Engine\"}, {\"name\": \"snap.plexmediaserver.plexmediaserver\", \"kind\": \"systemd_service\", \"manager\": \"systemd\", \"unit\": \"snap.plexmediaserver.plexmediaserver.service\", \"state\": \"active\", \"substate\": \"running\", \"enabled\": true, \"description\": \"Service for snap application plexmediaserver.plexmediaserver\"}, {\"name\": \"snap.tailscale.tailscaled\", \"kind\": \"systemd_service\", \"manager\": \"systemd\", \"unit\": \"snap.tailscale.tailscaled.service\", \"state\": \"active\", \"substate\": \"running\", \"enabled\": true, \"description\": \"Service for snap application tailscale.tailscaled\"}]}",
+      "applications": [
+        {
+          "name": "code-server@yklee",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "code-server@yklee.service",
+          "state": "active",
+          "substate": "running",
+          "enabled": true,
+          "description": "code-server"
+        },
+        {
+          "name": "containerd",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "containerd.service",
+          "state": "active",
+          "substate": "running",
+          "enabled": true,
+          "description": "containerd container runtime"
+        },
+        {
+          "name": "docker",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "docker.service",
+          "state": "active",
+          "substate": "running",
+          "enabled": true,
+          "description": "Docker Application Container Engine"
+        },
+        {
+          "name": "snap.plexmediaserver.plexmediaserver",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "snap.plexmediaserver.plexmediaserver.service",
+          "state": "active",
+          "substate": "running",
+          "enabled": true,
+          "description": "Service for snap application plexmediaserver.plexmediaserver"
+        },
+        {
+          "name": "snap.tailscale.tailscaled",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "snap.tailscale.tailscaled.service",
+          "state": "active",
+          "substate": "running",
+          "enabled": true,
+          "description": "Service for snap application tailscale.tailscaled"
+        }
+      ]
+    },
+    {
+      "name": "yklee-n5095",
+      "host": "192.168.0.38",
+      "reachable": true,
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "{\"applications\": [{\"name\": \"postgresql\", \"kind\": \"systemd_service\", \"manager\": \"systemd\", \"unit\": \"postgresql.service\", \"state\": \"active\", \"substate\": \"exited\", \"enabled\": true, \"description\": \"PostgreSQL RDBMS\"}, {\"name\": \"postgresql@16-main\", \"kind\": \"systemd_service\", \"manager\": \"systemd\", \"unit\": \"postgresql@16-main.service\", \"state\": \"active\", \"substate\": \"running\", \"enabled\": false, \"description\": \"PostgreSQL Cluster 16-main\"}, {\"name\": \"tailscaled\", \"kind\": \"systemd_service\", \"manager\": \"systemd\", \"unit\": \"tailscaled.service\", \"state\": \"active\", \"substate\": \"running\", \"enabled\": true, \"description\": \"Tailscale node agent\"}]}",
+      "applications": [
+        {
+          "name": "postgresql",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "postgresql.service",
+          "state": "active",
+          "substate": "exited",
+          "enabled": true,
+          "description": "PostgreSQL RDBMS"
+        },
+        {
+          "name": "postgresql@16-main",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "postgresql@16-main.service",
+          "state": "active",
+          "substate": "running",
+          "enabled": false,
+          "description": "PostgreSQL Cluster 16-main"
+        },
+        {
+          "name": "tailscaled",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "tailscaled.service",
+          "state": "active",
+          "substate": "running",
+          "enabled": true,
+          "description": "Tailscale node agent"
+        }
+      ]
+    },
+    {
+      "name": "bazzite",
+      "host": "192.168.0.122",
+      "reachable": true,
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "{\"applications\": [{\"name\": \"xemu\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"app.xemu.xemu\", \"display_name\": \"xemu\", \"version\": \"0.8.134\", \"origin\": \"flathub\", \"state\": \"installed\"}, {\"name\": \"Protontricks\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"com.github.Matoking.protontricks\", \"display_name\": \"Protontricks\", \"version\": \"1.14.1\", \"origin\": \"flathub\", \"state\": \"installed\"}, {\"name\": \"Flatseal\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"com.github.tchx84.Flatseal\", \"display_name\": \"Flatseal\", \"version\": \"2.4.0\", \"origin\": \"flathub\", \"state\": \"installed\"}, {\"name\": \"Supermodel\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"com.supermodel3.Supermodel\", \"display_name\": \"Supermodel\", \"version\": \"0.3a-20260101-git-0d61fa1\", \"origin\": \"flathub\", \"state\": \"installed\"}, {\"name\": \"ProtonPlus\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"com.vysp3r.ProtonPlus\", \"display_name\": \"ProtonPlus\", \"version\": \"0.5.19\", \"origin\": \"flathub\", \"state\": \"installed\"}, {\"name\": \"Kontainer\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"io.github.DenysMb.Kontainer\", \"display_name\": \"Kontainer\", \"version\": \"1.4.1\", \"origin\": \"flathub\", \"state\": \"installed\"}, {\"name\": \"Warehouse\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"io.github.flattool.Warehouse\", \"display_name\": \"Warehouse\", \"version\": \"2.2.0\", \"origin\": \"flathub\", \"state\": \"installed\"}, {\"name\": \"PrimeHack\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"io.github.shiiion.primehack\", \"display_name\": \"PrimeHack\", \"version\": \"1.0.8a\", \"origin\": \"flathub\", \"state\": \"installed\"}, {\"name\": \"Gear Lever\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"it.mijorus.gearlever\", \"display_name\": \"Gear Lever\", \"version\": \"4.5.0\", \"origin\": \"flathub\", \"state\": \"installed\"}, {\"name\": \"melonDS\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"net.kuribo64.melonDS\", \"display_name\": \"melonDS\", \"version\": \"1.1\", \"origin\": \"flathub\", \"state\": \"installed\"}, {\"name\": \"Dolphin Emulator\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"org.DolphinEmu.dolphin-emu\", \"display_name\": \"Dolphin Emulator\", \"version\": \"2603a\", \"origin\": \"flathub\", \"state\": \"installed\"}, {\"name\": \"Filelight\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"org.kde.filelight\", \"display_name\": \"Filelight\", \"version\": \"26.04.0\", \"origin\": \"flathub\", \"state\": \"installed\"}, {\"name\": \"Gwenview\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"org.kde.gwenview\", \"display_name\": \"Gwenview\", \"version\": \"25.12.3\", \"origin\": \"flathub\", \"state\": \"installed\"}, {\"name\": \"Haruna\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"org.kde.haruna\", \"display_name\": \"Haruna\", \"version\": \"1.7.1\", \"origin\": \"flathub\", \"state\": \"installed\"}, {\"name\": \"KCalc\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"org.kde.kcalc\", \"display_name\": \"KCalc\", \"version\": \"26.04.0\", \"origin\": \"flathub\", \"state\": \"installed\"}, {\"name\": \"Okular\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"org.kde.okular\", \"display_name\": \"Okular\", \"version\": \"26.04.0\", \"origin\": \"flathub\", \"state\": \"installed\"}, {\"name\": \"RetroArch\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"org.libretro.RetroArch\", \"display_name\": \"RetroArch\", \"version\": \"1.22.2\", \"origin\": \"flathub\", \"state\": \"installed\"}, {\"name\": \"Firefox\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"org.mozilla.firefox\", \"display_name\": \"Firefox\", \"version\": \"149.0.2\", \"origin\": \"flathub\", \"state\": \"installed\"}, {\"name\": \"PPSSPP\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"org.ppsspp.PPSSPP\", \"display_name\": \"PPSSPP\", \"version\": \"1.20.3\", \"origin\": \"flathub\", \"state\": \"installed\"}, {\"name\": \"ScummVM\", \"kind\": \"flatpak_app\", \"manager\": \"flatpak\", \"app_id\": \"org.scummvm.ScummVM\", \"display_name\": \"ScummVM\", \"version\": \"2026.2.0\", \"origin\": \"flathub\", \"state\": \"installed\"}]}",
+      "applications": [
+        {
+          "name": "xemu",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "app.xemu.xemu",
+          "display_name": "xemu",
+          "version": "0.8.134",
+          "origin": "flathub",
+          "state": "installed"
+        },
+        {
+          "name": "Protontricks",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "com.github.Matoking.protontricks",
+          "display_name": "Protontricks",
+          "version": "1.14.1",
+          "origin": "flathub",
+          "state": "installed"
+        },
+        {
+          "name": "Flatseal",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "com.github.tchx84.Flatseal",
+          "display_name": "Flatseal",
+          "version": "2.4.0",
+          "origin": "flathub",
+          "state": "installed"
+        },
+        {
+          "name": "Supermodel",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "com.supermodel3.Supermodel",
+          "display_name": "Supermodel",
+          "version": "0.3a-20260101-git-0d61fa1",
+          "origin": "flathub",
+          "state": "installed"
+        },
+        {
+          "name": "ProtonPlus",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "com.vysp3r.ProtonPlus",
+          "display_name": "ProtonPlus",
+          "version": "0.5.19",
+          "origin": "flathub",
+          "state": "installed"
+        },
+        {
+          "name": "Kontainer",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "io.github.DenysMb.Kontainer",
+          "display_name": "Kontainer",
+          "version": "1.4.1",
+          "origin": "flathub",
+          "state": "installed"
+        },
+        {
+          "name": "Warehouse",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "io.github.flattool.Warehouse",
+          "display_name": "Warehouse",
+          "version": "2.2.0",
+          "origin": "flathub",
+          "state": "installed"
+        },
+        {
+          "name": "PrimeHack",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "io.github.shiiion.primehack",
+          "display_name": "PrimeHack",
+          "version": "1.0.8a",
+          "origin": "flathub",
+          "state": "installed"
+        },
+        {
+          "name": "Gear Lever",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "it.mijorus.gearlever",
+          "display_name": "Gear Lever",
+          "version": "4.5.0",
+          "origin": "flathub",
+          "state": "installed"
+        },
+        {
+          "name": "melonDS",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "net.kuribo64.melonDS",
+          "display_name": "melonDS",
+          "version": "1.1",
+          "origin": "flathub",
+          "state": "installed"
+        },
+        {
+          "name": "Dolphin Emulator",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "org.DolphinEmu.dolphin-emu",
+          "display_name": "Dolphin Emulator",
+          "version": "2603a",
+          "origin": "flathub",
+          "state": "installed"
+        },
+        {
+          "name": "Filelight",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "org.kde.filelight",
+          "display_name": "Filelight",
+          "version": "26.04.0",
+          "origin": "flathub",
+          "state": "installed"
+        },
+        {
+          "name": "Gwenview",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "org.kde.gwenview",
+          "display_name": "Gwenview",
+          "version": "25.12.3",
+          "origin": "flathub",
+          "state": "installed"
+        },
+        {
+          "name": "Haruna",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "org.kde.haruna",
+          "display_name": "Haruna",
+          "version": "1.7.1",
+          "origin": "flathub",
+          "state": "installed"
+        },
+        {
+          "name": "KCalc",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "org.kde.kcalc",
+          "display_name": "KCalc",
+          "version": "26.04.0",
+          "origin": "flathub",
+          "state": "installed"
+        },
+        {
+          "name": "Okular",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "org.kde.okular",
+          "display_name": "Okular",
+          "version": "26.04.0",
+          "origin": "flathub",
+          "state": "installed"
+        },
+        {
+          "name": "RetroArch",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "org.libretro.RetroArch",
+          "display_name": "RetroArch",
+          "version": "1.22.2",
+          "origin": "flathub",
+          "state": "installed"
+        },
+        {
+          "name": "Firefox",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "org.mozilla.firefox",
+          "display_name": "Firefox",
+          "version": "149.0.2",
+          "origin": "flathub",
+          "state": "installed"
+        },
+        {
+          "name": "PPSSPP",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "org.ppsspp.PPSSPP",
+          "display_name": "PPSSPP",
+          "version": "1.20.3",
+          "origin": "flathub",
+          "state": "installed"
+        },
+        {
+          "name": "ScummVM",
+          "kind": "flatpak_app",
+          "manager": "flatpak",
+          "app_id": "org.scummvm.ScummVM",
+          "display_name": "ScummVM",
+          "version": "2026.2.0",
+          "origin": "flathub",
+          "state": "installed"
+        }
+      ]
+    },
+    {
+      "name": "macmini-103",
+      "host": "192.168.0.101",
+      "reachable": false,
+      "returncode": null,
+      "stderr": "",
+      "stdout": "",
+      "skipped": true,
+      "skip_reason": "missing connection host or user"
+    }
+  ]
+}

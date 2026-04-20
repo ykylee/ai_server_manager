@@ -1,0 +1,132 @@
+all:
+  vars:
+    ansible_connection: "ssh"
+  hosts:
+    dacpi:
+      ansible_host: "192.168.0.86"
+      ansible_user: "pi"
+      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
+      ansible_become: true
+      platform: "Debian GNU/Linux 13 (trixie)"
+      role: "edge"
+    deskpi1:
+      ansible_host: "192.168.0.46"
+      ansible_user: "pi"
+      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
+      ansible_become: true
+      platform: "Debian GNU/Linux 13 (trixie)"
+      role: "edge"
+    deskpi2:
+      ansible_host: "192.168.0.43"
+      ansible_user: "pi"
+      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
+      ansible_become: true
+      platform: "Debian GNU/Linux 13 (trixie)"
+      role: "edge"
+    deskpi3:
+      ansible_host: "192.168.0.42"
+      ansible_user: "pi"
+      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
+      ansible_become: true
+      platform: "Debian GNU/Linux 13 (trixie)"
+      role: "edge"
+    deskpi4:
+      ansible_host: "192.168.0.41"
+      ansible_user: "pi"
+      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
+      ansible_become: true
+      platform: "Debian GNU/Linux 13 (trixie)"
+      role: "edge"
+    deskpi5:
+      ansible_host: "192.168.0.45"
+      ansible_user: "pi"
+      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
+      ansible_become: true
+      platform: "Debian GNU/Linux 13 (trixie)"
+      role: "edge"
+    deskpi6:
+      ansible_host: "192.168.0.44"
+      ansible_user: "pi"
+      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
+      ansible_become: true
+      platform: "Debian GNU/Linux 13 (trixie)"
+      role: "edge"
+    plex:
+      ansible_host: "192.168.0.121"
+      ansible_user: "yklee"
+      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
+      ansible_become: true
+      platform: "Ubuntu 25.10"
+      role: "media"
+    yklee-n5095:
+      ansible_host: "192.168.0.38"
+      ansible_user: "yklee"
+      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
+      ansible_become: true
+      platform: "Ubuntu 24.04.4 LTS"
+      role: "general"
+    bazzite:
+      ansible_host: "192.168.0.122"
+      ansible_user: "yklee"
+      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
+      ansible_become: true
+      platform: "Bazzite"
+      role: "lab"
+  children:
+    arm:
+      hosts:
+        dacpi:
+        deskpi1:
+        deskpi2:
+        deskpi3:
+        deskpi4:
+        deskpi5:
+        deskpi6:
+    edge:
+      hosts:
+        dacpi:
+        deskpi1:
+        deskpi2:
+        deskpi3:
+        deskpi4:
+        deskpi5:
+        deskpi6:
+    fedora_family:
+      hosts:
+        fedora_host:
+    general:
+      hosts:
+        yklee-n5095:
+    intel_n5095:
+      hosts:
+        yklee-n5095:
+    lab:
+      hosts:
+        bazzite:
+    linux:
+      hosts:
+        dacpi:
+        deskpi1:
+        deskpi2:
+        deskpi3:
+        deskpi4:
+        deskpi5:
+        deskpi6:
+        plex:
+        yklee-n5095:
+        bazzite:
+    media:
+      hosts:
+        plex:
+    raspberry_pi:
+      hosts:
+        dacpi:
+    ubuntu:
+      hosts:
+        plex:
+        yklee-n5095:
+    patroni_cluster:
+      hosts:
+        yklee-n5095:
+        plex:
+        bazzite:

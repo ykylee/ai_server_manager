@@ -1,0 +1,53 @@
+---
+# Lab stack private configuration - DO NOT COMMIT
+# Generated: 2026-04-18
+
+# PostgreSQL
+postgresql_listen_addresses: "0.0.0.0"
+postgresql_allowed_subnet: "192.168.0.0/24"
+postgresql_gitea_db_name: "gitea"
+postgresql_gitea_db_user: "gitea"
+postgresql_gitea_db_password: "LxEIFnGW4hWTtfgDbW17zw"
+
+# Redis
+redis_bind_address: "0.0.0.0"
+redis_allowed_subnet: "192.168.0.0/24"
+redis_requirepass: "LLJBWfTNxSTklHrLfOjhOA"
+
+# Gitea (with context path)
+gitea_domain: "gitea.home.arpa"
+gitea_root_url: "http://192.168.0.86/gitea"
+gitea_root_path: "/gitea"
+gitea_ssh_domain: "gitea.home.arpa"
+gitea_http_port: 3000
+gitea_ssh_port: 2222
+gitea_shared_path: "/srv/gitea/shared"
+gitea_shared_nfs_server: "192.168.0.42"  # deskpi3
+gitea_shared_nfs_export: "/srv/external_ssd/gitea-shared"
+gitea_db_host: "192.168.0.38:5432"  # yklee-n5095
+gitea_db_name: "gitea"
+gitea_db_user: "gitea"
+gitea_db_password: "LxEIFnGW4hWTtfgDbW17zw"
+gitea_redis_address: "192.168.0.38:6379"  # yklee-n5095
+gitea_redis_password: "LLJBWfTNxSTklHrLfOjhOA"
+gitea_secret_key: "Y20FBCwEdCSwjc7nWh8q8Q"
+gitea_internal_token: "Y20FBCwEdCSwjc7nWh8q8Q"
+gitea_lfs_start_server: true
+
+gitea_backend_servers:
+  - name: "deskpi1"
+    address: "192.168.0.46"
+    port: 3000
+  - name: "deskpi2"
+    address: "192.168.0.43"
+    port: 3000
+
+gitea_shared_exports:
+  - path: "/srv/external_ssd/gitea-shared"
+    client: "192.168.0.0/24"
+    options: "rw,sync,no_subtree_check,no_root_squash"
+
+# Patroni HA
+postgresql_postgres_password: "postgres123"
+patroni_repl_password: "repl_pass_123"
+patroni_patroni_password: "patroni123"
