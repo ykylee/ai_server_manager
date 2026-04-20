@@ -1,0 +1,101 @@
+---
+- name: Install OpenCode and configure a local LM Studio provider
+  hosts: "{{ opencode_target | default('yklee-n5095') }}"
+  become: false
+  gather_facts: false
+  vars:
+    opencode_user_home: "/home/{{ ansible_user }}"
+    opencode_npm_prefix: "/home/{{ ansible_user }}/.npm-global"
+    opencode_project_dir: "/home/{{ ansible_user }}/repos/server_manager"
+    opencode_provider_id_default: "lmstudio"
+    opencode_provider_name_default: "LM Studio (local)"
+    opencode_base_url_default: "http://192.168.0.101:1234/v1"
+    opencode_api_key_default: "lm-studio"
+    opencode_model_id_default: "google/gemma-4-e2b"
+    opencode_model_name_default: "Gemma 4 E2B (LM Studio local)"
+    opencode_model_context_default: 16384
+    opencode_model_output_default: 4096
+  tasks:
+    - name: Ensure npm global prefix directory exists
+      ansible.builtin.file:
+        path: "{{ opencode_npm_prefix }}"
+        state: directory
+        mode: "0755"
+
+    - name: Ensure npm global bin path is exported in profile files
+      ansible.builtin.lineinfile:
+        path: "{{ item }}"
+        line: 'export PATH="{{ opencode_npm_prefix }}/bin:$PATH"'
+        create: true
+        mode: "0644"
+      loop:
+        - "{{ opencode_user_home }}/.profile"
+        - "{{ opencode_user_home }}/.zshrc"
+        - "{{ opencode_user_home }}/.bashrc"
+
+    - name: Install OpenCode CLI for user
+      ansible.builtin.command:
+        argv:
+          - npm
+          - install
+          - -g
+          - --prefix
+          - "{{ opencode_npm_prefix }}"
+          - opencode-ai
+      environment:
+        PATH: "/usr/bin:/bin:/usr/local/bin:{{ opencode_npm_prefix }}/bin"
+      register: opencode_npm_install
+      changed_when: "'added' in (opencode_npm_install.stdout | lower) or 'changed' in (opencode_npm_install.stdout | lower) or 'updated' in (opencode_npm_install.stdout | lower)"
+
+    - name: Write project-local OpenCode config for LM Studio
+      ansible.builtin.copy:
+        dest: "{{ opencode_project_dir }}/opencode.json"
+        mode: "0644"
+        content: |
+          {
+            "$schema": "https://opencode.ai/config.json",
+            "provider": {
+              "{{ opencode_provider_id | default(opencode_provider_id_default) }}": {
+                "npm": "@ai-sdk/openai-compatible",
+                "name": "{{ opencode_provider_name | default(opencode_provider_name_default) }}",
+                "options": {
+                  "baseURL": "{{ opencode_base_url | default(opencode_base_url_default) }}",
+                  "apiKey": "{{ opencode_api_key | default(opencode_api_key_default) }}"
+                },
+                "models": {
+                  "{{ opencode_model_id | default(opencode_model_id_default) }}": {
+                    "name": "{{ opencode_model_name | default(opencode_model_name_default) }}",
+                    "limit": {
+                      "context": {{ opencode_model_context | default(opencode_model_context_default) }},
+                      "output": {{ opencode_model_output | default(opencode_model_output_default) }}
+                    }
+                  }
+                }
+              }
+            },
+            "model": "{{ opencode_provider_id | default(opencode_provider_id_default) }}/{{ opencode_model_id | default(opencode_model_id_default) }}",
+            "small_model": "{{ opencode_provider_id | default(opencode_provider_id_default) }}/{{ opencode_model_id | default(opencode_model_id_default) }}"
+          }
+
+    - name: Verify OpenCode CLI version
+      ansible.builtin.command:
+        argv:
+          - "{{ opencode_npm_prefix }}/bin/opencode"
+          - --version
+      environment:
+        PATH: "/usr/bin:/bin:/usr/local/bin:{{ opencode_npm_prefix }}/bin"
+      changed_when: false
+
+    - name: Verify OpenCode can call the local LM Studio model
+      ansible.builtin.command:
+        argv:
+          - "{{ opencode_npm_prefix }}/bin/opencode"
+          - run
+          - --model
+          - "{{ opencode_provider_id | default(opencode_provider_id_default) }}/{{ opencode_model_id | default(opencode_model_id_default) }}"
+          - "Reply with exactly: opencode-ok"
+      args:
+        chdir: "{{ opencode_project_dir }}"
+      environment:
+        PATH: "/usr/bin:/bin:/usr/local/bin:{{ opencode_npm_prefix }}/bin"
+      changed_when: false

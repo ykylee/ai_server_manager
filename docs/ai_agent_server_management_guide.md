@@ -22,6 +22,10 @@
 - 원격 변경이 필요한데 Ansible로 표현되지 않은 경우, 먼저 플레이북 또는 태스크로 정리한 뒤 실행한다.
 - 다만 일부 호스트는 `sudo-rs` 같은 권한상승 구현 차이로 인해 일반적인 Ansible `become` 흐름이 바로 동작하지 않을 수 있다.
 - 이런 호스트에서는 SSH 키 인증과 별개로 `ansible_become_password` 또는 `sudo -S` 호환 플레이북 패턴이 필요할 수 있으며, 이 예외는 운영 문서에 명시해야 한다.
+- `Missing sudo password` 오류는 SSH 실패가 아니라 권한상승 비밀번호 요구로 해석해야 한다.
+- `interactive authentication is required` 또는 privilege prompt 대기 타임아웃은 `sudo-rs` 와 Ansible `become` 처리 불일치 가능성이 높다.
+- 직접 SSH로 `printf '%s\n' '<password>' | sudo -S -k true` 는 성공하지만 Ansible `become` 이 실패하면 비밀번호 문제가 아니라 `become` transport mismatch 로 취급한다.
+- 이런 호스트의 재부팅은 `ansible.builtin.reboot` 대신 `/sbin/reboot` 를 `sudo -S` 로 호출하는 one-off 플레이북이 더 안정적일 수 있다.
 
 ### 2. 인벤토리를 단일 운영 기준으로 사용한다
 
@@ -103,10 +107,21 @@
   패키지 유지보수
 - `playbooks/recurring/service_restart.yml`
   서비스 재시작
+- `playbooks/recurring/reboot_hosts.yml`
+  일반적인 Linux 호스트 재부팅
+- `playbooks/recurring/sudo_rs_reboot_hosts.yml`
+  `sudo-rs` 예외가 필요한 호스트 재부팅
+- `playbooks/recurring/rename_host.yml`
+  재사용 가능한 호스트명 변경
 - `playbooks/site.yml`
   공통 진입점
 - `playbooks/one_off/`
   특정 장애, 특정 호스트, 특정 시점 해결용 플레이북 모음
+
+정리 기준:
+
+- 여러 호스트나 여러 시점에서 반복될 수 있는 운영 작업은 `recurring/` 로 승격한다.
+- 특정 사고 복구, 특정 앱 제거, 특정 OpenClaw 복구 같은 좁은 조치는 `one_off/` 에 남긴다.
 
 ### 플랫폼 지원 상태
 
@@ -255,6 +270,7 @@ python3 scripts/generate_status_report.py \
 2. 변경 필요성을 브리핑 또는 이슈 형태로 정리한다.
 3. 변경 내용을 Ansible 플레이북으로 표현한다.
 4. 대상 호스트의 권한상승 방식이 일반 `become`인지, `sudo-rs` 예외가 필요한지 먼저 확인한다.
+   `Missing sudo password`, `interactive authentication is required`, privilege prompt timeout 같은 오류는 예외 경로 판단 신호로 본다.
 5. 가능하면 대상 서버를 `--limit`로 제한한다.
 6. 실행 후 changed/ok/failed 결과를 기록한다.
 7. 다시 프로브하고 보고서를 갱신한다.

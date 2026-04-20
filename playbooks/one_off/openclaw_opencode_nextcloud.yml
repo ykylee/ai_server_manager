@@ -1,0 +1,111 @@
+---
+- name: Configure OpenClaw to use OpenCode and enable Nextcloud Talk
+  hosts: "{{ openclaw_gateway_target | default('yklee-n5095') }}"
+  become: false
+  gather_facts: false
+  vars:
+    openclaw_user_home: "/home/{{ ansible_user }}"
+    openclaw_config_path: "{{ openclaw_user_home }}/.openclaw/openclaw.json"
+    openclaw_user_service_name: "openclaw-gateway"
+    opencode_command_default: "/home/{{ ansible_user }}/.npm-global/bin/opencode"
+    opencode_primary_model_default: "opencode/minimax-m2.5-free"
+    openclaw_existing_fallback_default: "custom-192-168-0-101-1234/google/gemma-4-e2b"
+    nextcloud_talk_base_url_default: "https://nextcloud.ddn777.synology.me"
+    nextcloud_talk_webhook_host_default: "0.0.0.0"
+    nextcloud_talk_webhook_port_default: 8788
+    nextcloud_talk_webhook_path_default: "/nextcloud-talk-webhook"
+    nextcloud_talk_webhook_public_url_default: "http://192.168.0.38:8788/nextcloud-talk-webhook"
+    nextcloud_talk_dm_policy_default: "pairing"
+  tasks:
+    - name: Update OpenClaw config for OpenCode and Nextcloud Talk
+      ansible.builtin.shell: |
+        python3 - <<'PY'
+        import json
+        from pathlib import Path
+
+        config_path = Path("{{ openclaw_config_path }}")
+        config = json.loads(config_path.read_text())
+
+        agents = config.setdefault("agents", {})
+        defaults = agents.setdefault("defaults", {})
+
+        cli_backends = defaults.setdefault("cliBackends", {})
+        cli_backends["opencode"] = {
+            "command": "{{ opencode_command | default(opencode_command_default) }}",
+            "args": ["run", "--format", "json"],
+            "output": "jsonl",
+            "input": "arg",
+            "modelArg": "--model",
+            "sessionArg": "--session",
+            "sessionMode": "existing",
+            "sessionIdFields": ["sessionID"],
+            "serialize": True
+        }
+
+        model = defaults.setdefault("model", {})
+        previous_primary = model.get("primary")
+        model["primary"] = "{{ opencode_primary_model | default(opencode_primary_model_default) }}"
+
+        fallback_model = "{{ openclaw_existing_fallback | default(openclaw_existing_fallback_default) }}"
+        fallback_list = []
+        if previous_primary and previous_primary != model["primary"]:
+            fallback_list.append(previous_primary)
+        if fallback_model != model["primary"] and fallback_model not in fallback_list:
+            fallback_list.append(fallback_model)
+        if fallback_list:
+            model["fallbacks"] = fallback_list
+
+        models = defaults.setdefault("models", {})
+        models.setdefault(model["primary"], {})
+        for item in fallback_list:
+            models.setdefault(item, {})
+
+        channels = config.setdefault("channels", {})
+        nextcloud = channels.setdefault("nextcloud-talk", {})
+        nextcloud["enabled"] = True
+        nextcloud["baseUrl"] = "{{ nextcloud_talk_base_url | default(nextcloud_talk_base_url_default) }}"
+        nextcloud["botSecret"] = "{{ nextcloud_talk_bot_secret }}"
+        nextcloud["webhookHost"] = "{{ nextcloud_talk_webhook_host | default(nextcloud_talk_webhook_host_default) }}"
+        nextcloud["webhookPort"] = int("{{ nextcloud_talk_webhook_port | default(nextcloud_talk_webhook_port_default) }}")
+        nextcloud["webhookPath"] = "{{ nextcloud_talk_webhook_path | default(nextcloud_talk_webhook_path_default) }}"
+        nextcloud["webhookPublicUrl"] = "{{ nextcloud_talk_webhook_public_url | default(nextcloud_talk_webhook_public_url_default) }}"
+        nextcloud["dmPolicy"] = "{{ nextcloud_talk_dm_policy | default(nextcloud_talk_dm_policy_default) }}"
+
+        config_path.write_text(json.dumps(config, indent=2) + "\n")
+        print("updated")
+        PY
+      changed_when: true
+
+    - name: Restart OpenClaw gateway user service
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - --user
+          - restart
+          - "{{ openclaw_user_service_name }}"
+      changed_when: true
+
+    - name: Verify OpenClaw gateway health
+      ansible.builtin.command:
+        argv:
+          - /home/{{ ansible_user }}/.npm-global/bin/openclaw
+          - health
+      changed_when: false
+
+    - name: Show configured OpenClaw primary model
+      ansible.builtin.command:
+        argv:
+          - /home/{{ ansible_user }}/.npm-global/bin/openclaw
+          - config
+          - get
+          - agents.defaults.model.primary
+      changed_when: false
+
+    - name: Show configured Nextcloud Talk webhook URL
+      ansible.builtin.command:
+        argv:
+          - /home/{{ ansible_user }}/.npm-global/bin/openclaw
+          - config
+          - get
+          - channels.nextcloud-talk.webhookPublicUrl
+      changed_when: false

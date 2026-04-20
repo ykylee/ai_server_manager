@@ -1,0 +1,37 @@
+---
+- name: Switch OpenCode project config to an OpenCode Zen free model
+  hosts: "{{ opencode_target | default('yklee-n5095') }}"
+  become: false
+  gather_facts: false
+  vars:
+    opencode_user_home: "/home/{{ ansible_user }}"
+    opencode_project_dir: "/home/{{ ansible_user }}/repos/server_manager"
+    opencode_config_path: "{{ opencode_project_dir }}/opencode.json"
+    opencode_model_default: "opencode/minimax-m2.5-free"
+    opencode_small_model_default: "opencode/minimax-m2.5-free"
+  tasks:
+    - name: Write project-local OpenCode config for Zen free model
+      ansible.builtin.copy:
+        dest: "{{ opencode_config_path }}"
+        mode: "0644"
+        content: |
+          {
+            "$schema": "https://opencode.ai/config.json",
+            "model": "{{ opencode_model | default(opencode_model_default) }}",
+            "small_model": "{{ opencode_small_model | default(opencode_small_model_default) }}"
+          }
+
+    - name: Show configured OpenCode auth providers
+      ansible.builtin.command:
+        argv:
+          - /home/{{ ansible_user }}/.npm-global/bin/opencode
+          - auth
+          - list
+      changed_when: false
+
+    - name: Show current project OpenCode config
+      ansible.builtin.command:
+        argv:
+          - cat
+          - "{{ opencode_config_path }}"
+      changed_when: false

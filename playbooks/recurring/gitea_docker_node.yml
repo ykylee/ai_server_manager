@@ -1,0 +1,113 @@
+---
+- name: Configure Gitea nodes via Docker
+  hosts: "{{ gitea_target | default('deskpi1:deskpi2') }}"
+  become: true
+  gather_facts: true
+  vars:
+    gitea_user: "git"
+    gitea_group: "git"
+    gitea_root_url: "{{ gitea_root_url | default('http://gitea.local/') }}"
+    gitea_domain: "{{ gitea_domain | default('gitea.local') }}"
+    gitea_http_port: "{{ gitea_http_port | default(3000) }}"
+    gitea_ssh_port: "{{ gitea_ssh_port | default(2222) }}"
+    gitea_shared_nfs_server: "{{ gitea_shared_nfs_server | default('') }}"
+    gitea_shared_nfs_export: "{{ gitea_shared_nfs_export | default('') }}"
+    gitea_db_host: "{{ gitea_db_host | default('127.0.0.1:5432') }}"
+    gitea_db_name: "{{ gitea_db_name | default('gitea') }}"
+    gitea_db_user: "{{ gitea_db_user | default('gitea') }}"
+    gitea_db_password: "{{ gitea_db_password | default('') }}"
+    gitea_redis_address: "{{ gitea_redis_address | default('127.0.0.1:6379') }}"
+    gitea_redis_password: "{{ gitea_redis_password | default('') }}"
+    gitea_shared_path: "{{ gitea_shared_path | default('/srv/gitea/shared') }}"
+    gitea_secret_key: "{{ gitea_secret_key | default('') }}"
+    gitea_internal_token: "{{ gitea_internal_token | default('') }}"
+    gitea_lfs_start_server: "{{ gitea_lfs_start_server | default(true) }}"
+  tasks:
+    - name: Ensure Docker and NFS client are installed
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - nfs-common
+        state: present
+        update_cache: true
+
+    - name: Ensure Docker service is enabled and started
+      ansible.builtin.service:
+        name: docker
+        enabled: true
+        state: started
+
+    - name: Ensure shared storage directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "1000"
+        group: "1000"
+        mode: "0755"
+      loop:
+        - "{{ gitea_shared_path }}"
+
+    - name: Mount shared NFS storage when export information is provided
+      ansible.posix.mount:
+        path: "{{ gitea_shared_path }}"
+        src: "{{ gitea_shared_nfs_server }}:{{ gitea_shared_nfs_export }}"
+        fstype: nfs
+        opts: defaults,_netdev
+        state: mounted
+      when:
+        - gitea_shared_nfs_server | length > 0
+        - gitea_shared_nfs_export | length > 0
+
+    - name: Ensure shared subdirectories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "1000"
+        group: "1000"
+        mode: "0755"
+      loop:
+        - "{{ gitea_shared_path }}/repositories"
+        - "{{ gitea_shared_path }}/data"
+        - "{{ gitea_shared_path }}/lfs"
+
+    - name: Stop existing Gitea container
+      ansible.builtin.shell: |
+        docker stop gitea || true
+        docker rm gitea || true
+      register: docker_stop
+      changed_when: false
+
+    - name: Deploy Gitea container
+      ansible.builtin.shell: |
+        docker run -d \
+          --name gitea \
+          --restart always \
+          -p {{ gitea_http_port }}:3000 \
+          -p {{ gitea_ssh_port }}:22 \
+          -e USER_UID=1000 \
+          -e USER_GID=1000 \
+          -e GITEA__database__DB_TYPE=postgres \
+          -e GITEA__database__HOST="{{ gitea_db_host }}" \
+          -e GITEA__database__NAME="{{ gitea_db_name }}" \
+          -e GITEA__database__USER="{{ gitea_db_user }}" \
+          -e GITEA__database__PASSWD="{{ gitea_db_password }}" \
+          -e GITEA__server__DOMAIN="{{ gitea_domain }}" \
+          -e GITEA__server__ROOT_URL="{{ gitea_root_url }}" \
+          -e GITEA__server__HTTP_PORT=3000 \
+          -e GITEA__server__SSH_PORT=22 \
+          -e GITEA__security__SECRET_KEY="{{ gitea_secret_key }}" \
+          -e GITEA__security__INTERNAL_TOKEN="{{ gitea_internal_token }}" \
+          -v {{ gitea_shared_path }}:/data \
+          -v /etc/localtime:/etc/localtime:ro \
+          gitea/gitea:latest
+      register: docker_run
+
+    - name: Verify Gitea container is running
+      ansible.builtin.shell:
+        cmd: 'docker ps --filter name=gitea -q'
+      register: docker_ps
+      changed_when: false
+
+    - name: Display container status
+      debug:
+        var: docker_ps.stdout

@@ -96,6 +96,13 @@ python3 scripts/generate_status_report.py \
   --json-output reports/status_briefing.json
 ```
 
+## Current Deployment Status
+
+`2026-04-18 12:38` 기준 Phase 1 완료:
+- ✅ PostgreSQL 16 설치됨 (yklee-n5095)
+- ✅ Redis 설치됨 (yklee-n5095)
+- ⏳ Phase 2 준비됨 (NFS, HAProxy, Gitea)
+
 ## Current Scope Boundary
 
 이번 워크플로우는 우선 Gitea 랩의 기반 계층과 앱 노드까지를 대상으로 한다.

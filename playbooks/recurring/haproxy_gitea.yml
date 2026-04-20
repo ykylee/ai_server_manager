@@ -5,6 +5,7 @@
   gather_facts: true
   vars:
     gitea_domain: "{{ gitea_domain | default('gitea.local') }}"
+    gitea_root_path: "{{ gitea_root_path | default('/gitea') }}"
     gitea_http_port: "{{ gitea_http_port | default(3000) }}"
     gitea_backend_servers: "{{ gitea_backend_servers | default([]) }}"
   tasks:
@@ -38,10 +39,12 @@
           frontend gitea_http
               bind *:80
               http-request set-header X-Forwarded-Proto http
-              default_backend gitea_nodes
+              acl is_gitea path_beg /gitea
+              use_backend gitea_nodes if is_gitea
 
           backend gitea_nodes
               balance roundrobin
+              http-request set-path %[path,regsub(^/gitea,/,)]
           {% for backend in gitea_backend_servers %}
               server {{ backend.name }} {{ backend.address }}:{{ backend.port | default(gitea_http_port) }} check
           {% endfor %}

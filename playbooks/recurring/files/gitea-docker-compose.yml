@@ -1,0 +1,23 @@
+version: "3.8"
+
+services:
+  gitea:
+    image: gitea/gitea:latest
+    container_name: gitea
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+      - "2222:22"
+    volumes:
+      - /srv/gitea/shared:/data
+      - /etc/localtime:/etc/localtime:ro
+    environment:
+      - GITEA__CACHE__HOST=redis://192.168.0.38:6379/1
+      - GITEA__SESSION__PROVIDER_CONFIG=redis://192.168.0.38:6379/2
+      - GITEA__QUEUE__CONN_STR=redis://192.168.0.38:6379/0
+    networks:
+      - gitea_network
+
+networks:
+  gitea_network:
+    driver: bridge

@@ -109,6 +109,22 @@
         - postgresql_gitea_db_user | length > 0
       changed_when: false
 
+    - name: Ensure schema permissions are granted
+      become_user: postgres
+      ansible.builtin.shell: |
+        set -euo pipefail
+        psql -d "{{ postgresql_gitea_db_name }}" -c "GRANT ALL ON SCHEMA public TO {{ postgresql_gitea_db_user }};"
+        psql -d "{{ postgresql_gitea_db_name }}" -c "GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO {{ postgresql_gitea_db_user }};"
+        psql -d "{{ postgresql_gitea_db_name }}" -c "GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO {{ postgresql_gitea_db_user }};"
+      args:
+        executable: /bin/bash
+      when:
+        - postgresql_gitea_db_name is defined
+        - postgresql_gitea_db_name | length > 0
+        - postgresql_gitea_db_user is defined
+        - postgresql_gitea_db_user | length > 0
+      changed_when: false
+
   handlers:
     - name: Restart PostgreSQL
       ansible.builtin.service:

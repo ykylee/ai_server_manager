@@ -1,0 +1,25 @@
+---
+- name: Reboot hosts that require sudo-rs compatible escalation
+  hosts: "{{ reboot_target | default('plex') }}"
+  become: false
+  gather_facts: false
+  tasks:
+    - name: Require a sudo password for sudo-rs compatible execution
+      ansible.builtin.assert:
+        that:
+          - ansible_become_password is defined
+          - ansible_become_password | length > 0
+        fail_msg: "Pass -e ansible_become_password=<password>"
+
+    - name: Trigger reboot via sudo -S
+      ansible.builtin.shell: |
+        nohup sh -c "printf '%s\n' {{ ansible_become_password | quote }} | sudo -S /sbin/reboot" >/dev/null 2>&1 &
+      async: 1
+      poll: 0
+      ignore_errors: true
+      changed_when: true
+
+    - name: Wait for host to return
+      ansible.builtin.wait_for_connection:
+        delay: 20
+        timeout: 900

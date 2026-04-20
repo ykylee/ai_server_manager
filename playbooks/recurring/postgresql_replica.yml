@@ -1,0 +1,107 @@
+---
+- name: Configure PostgreSQL replica for streaming replication
+  hosts: "{{ postgresql_replica_target | default('plex') }}"
+  become: true
+  gather_facts: true
+  vars:
+    postgresql_primary_host: "{{ postgresql_primary_host | default('192.168.0.38') }}"
+    postgresql_replica_port: "{{ postgresql_replica_port | default(5432) }}"
+    postgresql_repl_user: "{{ postgresql_repl_user | default('replicator') }}"
+    postgresql_repl_password: "{{ postgresql_repl_password | default('') }}"
+  tasks:
+    - name: Ensure PostgreSQL is installed
+      ansible.builtin.apt:
+        name:
+          - postgresql
+          - postgresql-client
+        state: present
+        update_cache: true
+
+    - name: Stop PostgreSQL service
+      ansible.builtin.service:
+        name: postgresql
+        state: stopped
+
+    - name: Discover PostgreSQL version
+      ansible.builtin.command:
+        argv:
+          - pg_lsclusters
+          - --no-header
+      register: pg_clusters
+      changed_when: false
+
+    - name: Set PostgreSQL paths
+      ansible.builtin.set_fact:
+        pg_version: "{{ pg_clusters.stdout_lines[0].split()[0] }}"
+        pg_data_dir: "/var/lib/postgresql/{{ pg_clusters.stdout_lines[0].split()[0] }}/main"
+        pg_conf_dir: "/etc/postgresql/{{ pg_clusters.stdout_lines[0].split()[0] }}/main"
+
+    - name: Configure PostgreSQL for replication
+      ansible.builtin.lineinfile:
+        path: "{{ pg_conf_dir }}/postgresql.conf"
+        regexp: "{{ item.regexp }}"
+        line: "{{ item.line }}"
+      loop:
+        - regexp: "^#?listen_addresses\\s*="
+        - line: "listen_addresses = '*'"
+        - regexp: "^#?wal_level\\s*="
+        - line: "wal_level = replica"
+        - regexp: "^#?max_wal_senders\\s*="
+        - line: "max_wal_senders = 3"
+        - regexp: "^#?hot_standby\\s*="
+        - line: "hot_standby = on"
+      notify: Restart PostgreSQL
+
+    - name: Configure replication user authentication
+      ansible.builtin.lineinfile:
+        path: "{{ pg_conf_dir }}/pg_hba.conf"
+        line: "host    replication     {{ postgresql_repl_user }}    {{ postgresql_primary_host }}/32     scram-sha-256"
+        insertafter: "^# IPv4 local"
+
+    - name: Create replication user on primary
+      become_user: postgres
+      ansible.builtin.shell: |
+        set -euo pipefail
+        PGPASSWORD={{ postgresql_repl_password }} psql -h {{ postgresql_primary_host }} -U postgres -c "CREATE USER {{ postgresql_repl_user }} REPLICATION LOGIN PASSWORD '{{ postgresql_repl_password }}';"
+      when:
+        - postgresql_repl_password | length > 0
+      changed_when: false
+
+    - name: Backup existing data directory
+      ansible.builtin.copy:
+        path: "{{ pg_data_dir }}_backup"
+        src: "{{ pg_data_dir }}"
+        remote_src: true
+        owner: postgres
+        group: postgres
+        mode: "0700"
+      when: false
+
+    - name: Initialize from primary base backup
+      become_user: postgres
+      ansible.builtin.shell: |
+        set -euo pipefail
+        rm -rf {{ pg_data_dir }}
+        pgbasebackup -h {{ postgresql_primary_host }} -D {{ pg_data_dir }} -U {{ postgresql_repl_user }} -P
+      args:
+        creates: "{{ pg_data_dir }}/postgresql.auto.conf"
+
+    - name: Configure as hot standby
+      ansible.builtin.lineinfile:
+        path: "{{ pg_data_dir }}/postgresql.auto.conf"
+        regexp: "^#?hot_standby\\s*="
+        line: "hot_standby = on"
+
+    - name: Set data directory ownership
+      ansible.builtin.file:
+        path: "{{ pg_data_dir }}"
+        owner: postgres
+        group: postgres
+        mode: "0700"
+        recurse: true
+
+    - name: Start PostgreSQL service
+      ansible.builtin.service:
+        name: postgresql
+        state: started
+        enabled: true

@@ -1,0 +1,95 @@
+---
+- name: Install node_exporter for Prometheus monitoring
+  hosts: "{{ node_target | default('yklee-n5095:deskpi1:deskpi2:deskpi3:dacpi') }}"
+  become: true
+  gather_facts: true
+  vars:
+    node_exporter_version: "1.8.1"
+  tasks:
+    - name: Download node_exporter (amd64)
+      ansible.builtin.get_url:
+        url: "https://github.com/prometheus/node_exporter/releases/download/v{{ node_exporter_version }}/node_exporter-{{ node_exporter_version }}.linux-amd64.tar.gz"
+        dest: "/tmp/node_exporter-{{ node_exporter_version }}.linux-amd64.tar.gz"
+        mode: "0644"
+      when: ansible_architecture == "x86_64"
+
+    - name: Download node_exporter (arm64)
+      ansible.builtin.get_url:
+        url: "https://github.com/prometheus/node_exporter/releases/download/v{{ node_exporter_version }}/node_exporter-{{ node_exporter_version }}.linux-arm64.tar.gz"
+        dest: "/tmp/node_exporter-{{ node_exporter_version }}.linux-arm64.tar.gz"
+        mode: "0644"
+      when: ansible_architecture == "aarch64"
+
+    - name: Extract node_exporter (amd64)
+      ansible.builtin.unarchive:
+        src: "/tmp/node_exporter-{{ node_exporter_version }}.linux-amd64.tar.gz"
+        dest: /opt/
+        remote_src: true
+        creates: "/opt/node_exporter-{{ node_exporter_version }}.linux-amd64/node_exporter"
+      when: ansible_architecture == "x86_64"
+
+    - name: Extract node_exporter (arm64)
+      ansible.builtin.unarchive:
+        src: "/tmp/node_exporter-{{ node_exporter_version }}.linux-arm64.tar.gz"
+        dest: /opt/
+        remote_src: true
+        creates: "/opt/node_exporter-{{ node_exporter_version }}.linux-arm64/node_exporter"
+      when: ansible_architecture == "aarch64"
+
+    - name: Create node_exporter systemd service (amd64)
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/node_exporter.service
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Prometheus Node Exporter
+          After=network.target
+          
+          [Service]
+          Type=simple
+          ExecStart=/opt/node_exporter-{{ node_exporter_version }}.linux-amd64/node_exporter
+          Restart=always
+          RestartSec=10
+          
+          [Install]
+          WantedBy=multi-user.target
+      when: ansible_architecture == "x86_64"
+
+    - name: Create node_exporter systemd service (arm64)
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/node_exporter.service
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Prometheus Node Exporter
+          After=network.target
+          
+          [Service]
+          Type=simple
+          ExecStart=/opt/node_exporter-{{ node_exporter_version }}.linux-arm64/node_exporter
+          Restart=always
+          RestartSec=10
+          
+          [Install]
+          WantedBy=multi-user.target
+      when: ansible_architecture == "aarch64"
+
+    - name: Enable and start node_exporter
+      ansible.builtin.systemd:
+        daemon_reload: true
+        name: node_exporter
+        enabled: true
+        state: started
+
+    - name: Open firewall for node_exporter
+      ansible.builtin.iptables:
+        chain: INPUT
+        protocol: tcp
+        destination_port: 9100
+        jump: ACCEPT
+      failed_when: false
+      when: ansible_os_family != "Debian"

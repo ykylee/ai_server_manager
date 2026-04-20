@@ -1,0 +1,11 @@
+---
+- name: Reboot managed hosts
+  hosts: "{{ reboot_target | default('all') }}"
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Reboot host and wait for it to return
+      ansible.builtin.reboot:
+        reboot_timeout: "{{ reboot_timeout | default(900) }}"
+        connect_timeout: "{{ reboot_connect_timeout | default(10) }}"
+        test_command: whoami

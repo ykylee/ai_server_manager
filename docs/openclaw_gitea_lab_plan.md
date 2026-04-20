@@ -13,47 +13,123 @@
 
 ## Latest Review Summary
 
-`2026-04-15` 기준 최신 검토 결과는 다음과 같다.
+`2026-04-18` 기준 최신 검토 결과는 다음과 같다.
 
-- `bazzite` 는 새 OS 설치 후 상태를 재평가 중이므로 현재 배치 후보에서 제외
-- macOS 장비는 2대가 아니라 1대이며, `macmini-103` 이 `192.168.0.101` 과 `192.168.0.103` 두 주소를 가진다
-- 기본 주소는 `192.168.0.101` 로 본다
-- LM Studio 설치와 모델 다운로드는 완료되었으나, 원격 API는 아직 미확인이다
-- 따라서 OpenClaw는 즉시 맥미니와 연동하는 단계가 아니라, 우선 control plane 후보만 정리해두는 상태다
-- Gitea 랩은 여전히 `yklee-n5095 + deskpi cluster + dacpi` 조합이 가장 자연스럽다
+- `bazzite`: OS 재설치 후 healthy 상태, 이번 배치안에서 제외 (게aming 목적)
+- `plex`: healthy로 복귀, 미디어 역할 유지 (131일 → 재부팅 완료)
+- `yklee-n5095`: healthy로 복귀, PostgreSQL/Redis 설치 준비됨 (5일 → 재부팅 완료)
+- deskpi 클러스터: 모두 healthy, Gitea HA Lab 준비 완료
+- macmini-103: 여전히 pending/unreachable, SSH 온보딩 필요
+- **아무것도 배포되지 않음** - 구성안만 문서화된 상태
+
+### Current Deployment Status
+
+| 컴포넌트 | 상태 | Notes |
+|----------|------|-------|
+| PostgreSQL | ✅ 설치됨 | yklee-n5095 (2026-04-18) |
+| Redis | ✅ 설치됨 | yklee-n5095 (2026-04-18) |
+| MooseFS Master | ✅ 설치됨 | deskpi3 (2026-04-18) |
+| MooseFS ChunkServer | ✅ 설치됨 | deskpi1~6 (6개, 2.7TB) |
+| NFS (deskpi3) | 미설치 | alternatives |
+| HAProxy (dacpi) | 미설치 | Phase 2 준비됨 |
+| Gitea (deskpi1/2) | 미설치 | Phase 2 준비됨 |
+| LLM Backend | 미설치 | 온보딩 필요 |
+| OpenClaw | 미설치 | 보류 |
+
+### Storage Options Analysis
+
+| 솔루션 | RAM | ARM | 권�도 | Notes |
+|--------|-----|-----|--------|-------|
+| GlusterFS | 4GB+ | ⚠️ crash | ❌ | Pi 4에서 memory 부족 + crash |
+| **MooseFS** | 256MB+ | ✅ | ❌ | 속도 문제 (~10MB/s, Gitea에 부적합) |
+| **NFS** | 50MB | ✅ | ⭐⭐⭐ 권장 | 단순, 빠름 + 수동 failover 가능 |
+
+### NFS + Failover Plan (Phase 2 - Selected)
+
+**기본 구성**:
+- Primary NFS Server: deskpi3 (192.168.0.42)
+- NFS Clients: deskpi1, deskpi2 (Gitea nodes)
+- Standby: deskpi2 (수동 failover용)
+
+**고장 대응안**:
+
+| 시나리오 | 대응 | 복구 시간 |
+|----------|------|-----------|
+| deskpi3 NFS 장애 | deskpi2에서 NFS 시작 | ~5 min (수동) |
+| Network 단절 | client mount retry | automatic |
+| Disk 장애 |RAID 미사용시 데이터 손실 | backup 필수 |
+
+**Failover 절차**:
+1. deskpi3 서비스 확인 ( `./probe_servers.py` 또는 `systemctl status nfs-kernel-server` )
+2. deskpi3 접근 불가 확인
+3. deskpi2에서 NFS server 시작: `systemctl start nfs-kernel-server`
+4. deskpi1/2에서 mount 다시 연결
+
+**현재 상태**: MooseFS experiment 진행중 (~10MB/s → 느림), NFS로 회귀 권장
+
+### MooseFS Experiment Plan (Phase 2)
+
+**架构**:
+- Master: deskpi3 (192.168.0.42) ✅ 설치됨
+- ChunkServers: deskpi1~2 (experiment 중)
+- Metalogger: deskpi1
+- Clients: deskpi1, 2 (Gitea nodes)
+
+**현재 상태**:
+- MooseFS Master: ✅ active (deskpi3)
+- MooseFS ChunkServer: ✅ active (deskpi1, deskpi2)
+- Storage: 954GB (2-way 복제)
+
+** playbook 작성됨**:
+- moosefs_master.yml ✅
+- moosefs_chunkserver.yml ✅
+- moosefs_metalogger.yml ✅
+- moosefs_client.yml ✅
+
+**해결된 Issue**: hostname resolution 문제 - `/etc/hosts`에 `mfsmaster` 추가 후 해결
+
+### Phase 1 Deployment Log
+
+- `2026-04-18 12:35` - PostgreSQL 16 installed on yklee-n5095
+- `2026-04-18 12:38` - Redis installed on yklee-n5095
+- Listening ports: PostgreSQL 5432, Redis 6379 (0.0.0.0)
+- Allowed subnet: 192.168.0.0/24
+
+### After Reboot Status Change
+
+`2026-04-18` 재부팅 후 fleet 상태:
+
+- `plex`: uptime 6 min (재부팅 완료)
+- `yklee-n5095`: uptime 10 min (재부팅 완료)
+- `macmini-103`: 여전히 unreachable (pending)
 
 ## Current Fleet Snapshot
 
-현재 서버 자원과 역할을 기준으로 보면 다음 특성이 중요하다.
+`2026-04-18 12:22 UTC` 기준 플릿 상태:
 
-- `yklee-n5095`
-  - Intel Celeron N5095
-  - 4 vCPU
-  - 7.6 GiB RAM
-  - 233G root
-  - 가벼운 공용 서비스, 데이터 계층, 보조 컨트롤 플레인에 적합
-- `deskpi1`~`deskpi6`
-  - Raspberry Pi Compute Module 4
-  - 4 vCPU
-  - 3.7 GiB RAM
-  - 각 노드에 `/srv/external_ssd` 477G xfs 마운트
-  - 앱 노드, 러너, 보조 스토리지, 라이트급 서비스 테스트에 적합
-- `dacpi`
-  - Raspberry Pi 4 Model B
-  - 4 vCPU
-  - 7.6 GiB RAM
-  - 라우팅, 프록시, 상태 점검, 경량 관리 노드에 적합
-- `plex`
-  - 성능은 충분하지만 현재 미디어 호스트이므로 실험성 워크로드와 혼합하지 않는 편이 안전
-- `bazzite`
-  - 조만간 다른 OS 설치 예정
-  - 이번 배치안의 우선 후보에서 제외
-- `macmini-103`
-  - 초안 등록 상태
-  - OpenClaw가 사용할 LLM inference backend 후보
-  - primary IP는 `192.168.0.101`
-  - 추가로 `192.168.0.103` 주소도 사용하는 것으로 관찰됨
-  - 아직 SSH 온보딩 전이지만 설계상 중요한 역할을 가짐
+| Host | IP | Role | Platform | CPU | RAM | Disk | Status | Uptime | Note |
+|------|-----|------|----------|-----|-----|------|--------|-------|-------|------|
+| dacpi | 192.168.0.86 | edge | Debian 13 | 4-core A72 | 7.6 GiB | 59G (16%) | healthy | 7 days | **MooseFS Master** |
+| deskpi1 | 192.168.0.46 | edge | Debian 13 | 4-core A72 | 3.7 GiB | 59G + 477G SSD | healthy | 4 days | ChunkServer |
+| deskpi2 | 192.168.0.43 | edge | Debian 13 | 4-core A72 | 3.7 GiB | 59G + 477G SSD | healthy | 4 days | ChunkServer |
+| deskpi3 | 192.168.0.42 | edge | Debian 13 | 4-core A72 | 3.7 GiB | 59G + 477G SSD | healthy | 4 days | ChunkServer |
+| deskpi4 | 192.168.0.41 | edge | Debian 13 | 4-core A72 | 3.7 GiB | 59G + 477G SSD | healthy | 4 days | ChunkServer |
+| deskpi5 | 192.168.0.45 | edge | Debian 13 | 4-core A72 | 3.7 GiB | 59G + 477G SSD | healthy | 4 days | ChunkServer |
+| deskpi6 | 192.168.0.44 | edge | Debian 13 | 4-core A72 | 3.7 GiB | 59G + 477G SSD | healthy | 4 days | ChunkServer |
+| plex | 192.168.0.121 | media | Ubuntu 25.10 | 12-core i5 | 14.9 GiB | 468G | healthy | 6 min |
+| yklee-n5095 | 192.168.0.38 | general | Ubuntu 24.04 | 4-core N5095 | 7.6 GiB | 233G | healthy | 10 min |
+| bazzite | 192.168.0.122 | lab | Bazzite | 12-core Ryzen5 | 11.4 GiB | 475G | healthy | 21 hours |
+| macmini-103 | 192.168.0.101 | general | macOS (draft) | - | - | - | pending | - |
+
+### Current Applications Running
+
+| Host | Applications |
+|------|-------------|
+| plex | Docker, Plex, code-server, Tailscale |
+| yklee-n5095 | Tailscale |
+| bazzite | (flatpak apps - gaming) |
+| deskpi1~6, dacpi | none |
+| macmini-103 | unreachable |
 
 ## Product Constraints
 
@@ -328,6 +404,17 @@ flowchart LR
 - `macmini-103` 은 model plane
 - Gitea/Jenkins는 integration targets
 - PostgreSQL/Redis는 Gitea 상태 계층
+
+## Last Updated
+
+- `2026-04-18 13:55`: MooseFS 속도 측정 (~10MB/s) → NFS 권장, failover plan 문서화
+- `2026-04-18 13:40`: MooseFS Master dacpi로 migration 완료, deskpi3→ChunkServer
+- `2026-04-18 13:27`: MooseFS 6개 ChunkServer 확장 완료 (deskpi1~6)
+- `2026-04-18 13:10`: MooseFS Experiment - Master 설치됨, ChunkServer 연결 문제
+- `2026-04-18 12:45`: Phase 2 - MooseFS Experiment 계획 추가 (Storage 분석)
+- `2026-04-18 12:38`: Phase 1 완료 - PostgreSQL + Redis 설치됨
+- `2026-04-18`: 플릿 상태 업데이트 (plex, yklee-n5095 재부팅 완료), deployment status 추가
+- `2026-04-15`: 최초 구성안 작성
 
 ## References
 

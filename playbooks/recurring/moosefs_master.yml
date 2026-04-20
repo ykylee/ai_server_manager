@@ -1,0 +1,70 @@
+---
+- name: Configure MooseFS Master Server
+  hosts: dacpi
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Create keyrings directory
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Download MooseFS GPG key
+      ansible.builtin.get_url:
+        url: https://repository.moosefs.com/moosefs.key
+        dest: /etc/apt/keyrings/moosefs.gpg
+        mode: "0644"
+
+    - name: Add MooseFS repository
+      ansible.builtin.apt_repository:
+        repo: "deb [signed-by=/etc/apt/keyrings/moosefs.gpg] http://repository.moosefs.com/moosefs-4/apt/debian/trixie trixie main"
+        state: present
+
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+      changed_when: false
+
+    - name: Install MooseFS Master packages
+      ansible.builtin.apt:
+        name:
+          - moosefs-master
+          - moosefs-cli
+        state: present
+
+    - name: Ensure MooseFS data directory exists
+      ansible.builtin.file:
+        path: /var/lib/mfs
+        state: directory
+        owner: mfs
+        group: mfs
+        mode: "0755"
+
+    - name: Ensure MooseFS config directory exists
+      ansible.builtin.file:
+        path: /etc/moosefs
+        state: directory
+        mode: "0755"
+
+    - name: Configure MooseFS Master
+      ansible.builtin.copy:
+        content: |
+          PERSONALITY="master"
+          WORKING_USER=mfs
+          WORKING_GROUP=mfs
+          DATA_PATH=/var/lib/mfs
+        dest: /etc/moosefs/moosefs-master.cfg
+        mode: "0644"
+
+    - name: Ensure MooseFS service is enabled and started
+      ansible.builtin.service:
+        name: moosefs-master
+        enabled: true
+        state: started
+
+  handlers:
+    - name: Restart MooseFS Master
+      ansible.builtin.service:
+        name: moosefs-master
+        state: restarted

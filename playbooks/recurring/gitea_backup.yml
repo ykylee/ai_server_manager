@@ -1,0 +1,35 @@
+---
+- name: Backup Gitea HA Lab data
+  hosts: "{{ backup_target | default('yklee-n5095') }}"
+  become: true
+  gather_facts: false
+  vars:
+    backup_dir: "{{ backup_dir | default('/backup') }}"
+    nfs_server: "192.168.0.42"
+    nfs_export: "/srv/external_ssd/gitea-shared"
+  tasks:
+    - name: Create backup directory
+      ansible.builtin.file:
+        path: "{{ backup_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Backup PostgreSQL database
+      community.postgresql.postgresql_db:
+        name: gitea
+        state: dump
+        target: "{{ backup_dir }}/gitea_{{ ansible_date_time.epoch }}.sql"
+      become_user: postgres
+
+    - name: Remove old PostgreSQL backups
+      ansible.builtin.find:
+        paths: "{{ backup_dir }}"
+        pattern: "gitea_*.sql"
+        age: 7d
+      register: old_backups
+
+    - name: Delete old backups
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: old_backups.files

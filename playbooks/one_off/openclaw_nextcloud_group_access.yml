@@ -1,0 +1,59 @@
+---
+- name: Allow specific Nextcloud Talk group senders for OpenClaw
+  hosts: "{{ openclaw_gateway_target | default('yklee-n5095') }}"
+  become: false
+  gather_facts: false
+  vars:
+    openclaw_user_home: "/home/{{ ansible_user }}"
+    openclaw_config_path: "{{ openclaw_user_home }}/.openclaw/openclaw.json"
+    openclaw_user_service_name: "openclaw-gateway"
+    nextcloud_group_policy_default: "open"
+    nextcloud_group_allow_from_default:
+      - "users/yklee"
+  tasks:
+    - name: Update Nextcloud Talk group access policy
+      ansible.builtin.shell: |
+        python3 - <<'PY'
+        import json
+        from pathlib import Path
+
+        config_path = Path("{{ openclaw_config_path }}")
+        config = json.loads(config_path.read_text())
+
+        channels = config.setdefault("channels", {})
+        nextcloud = channels.setdefault("nextcloud-talk", {})
+
+        nextcloud["groupPolicy"] = "{{ nextcloud_group_policy | default(nextcloud_group_policy_default) }}"
+
+        allow_from = {{ (nextcloud_group_allow_from | default(nextcloud_group_allow_from_default)) | to_json }}
+        nextcloud["groupAllowFrom"] = allow_from
+
+        config_path.write_text(json.dumps(config, indent=2) + "\n")
+        print("updated")
+        PY
+      changed_when: true
+
+    - name: Restart OpenClaw gateway user service
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - --user
+          - restart
+          - "{{ openclaw_user_service_name }}"
+      changed_when: true
+
+    - name: Show resulting Nextcloud Talk group settings
+      ansible.builtin.shell: |
+        python3 - <<'PY'
+        import json
+        from pathlib import Path
+
+        config_path = Path("{{ openclaw_config_path }}")
+        config = json.loads(config_path.read_text())
+        nextcloud = config.get("channels", {}).get("nextcloud-talk", {})
+        print(json.dumps({
+            "groupPolicy": nextcloud.get("groupPolicy"),
+            "groupAllowFrom": nextcloud.get("groupAllowFrom"),
+        }, indent=2))
+        PY
+      changed_when: false

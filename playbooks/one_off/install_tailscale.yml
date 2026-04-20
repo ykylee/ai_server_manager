@@ -1,0 +1,33 @@
+---
+- name: Install Tailscale on Gitea servers
+  hosts: "{{ tailscale_target | default('deskpi1:deskpi2:dacpi') }}"
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Check if Tailscale is installed
+      ansible.builtin.command:
+        cmd: which tailscale
+      register: tailscale_check
+      changed_when: false
+      failed_when: false
+
+    - name: Install Tailscale (Debian/Ubuntu)
+      ansible.builtin.shell:
+        cmd: |
+          curl -fsSL https://tailscale.com/install.sh | sh
+        creates: /usr/local/bin/tailscale
+      when: tailscale_check.rc != 0
+
+    - name: Check Tailscale status
+      ansible.builtin.systemd:
+        name: tailscaled
+        state: started
+        enabled: true
+      failed_when: false
+
+    - name: Enable IP forwarding
+      ansible.builtin.sysctl:
+        name: net.ipv4.ip_forward
+        value: "1"
+        state: present
+      failed_when: false

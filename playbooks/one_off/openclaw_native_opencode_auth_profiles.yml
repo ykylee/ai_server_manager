@@ -1,0 +1,94 @@
+---
+- name: Configure OpenClaw main agent auth profiles for native OpenCode Zen
+  hosts: "{{ openclaw_gateway_target | default('yklee-n5095') }}"
+  become: false
+  gather_facts: false
+  vars:
+    openclaw_user_home: "/home/{{ ansible_user }}"
+    openclaw_config_path: "{{ openclaw_user_home }}/.openclaw/openclaw.json"
+    openclaw_agent_dir: "{{ openclaw_user_home }}/.openclaw/agents/main/agent"
+    openclaw_auth_profiles_path: "{{ openclaw_agent_dir }}/auth-profiles.json"
+    opencode_auth_source_path: "{{ openclaw_user_home }}/.local/share/opencode/auth.json"
+    openclaw_user_service_name: "openclaw-gateway"
+    native_opencode_model_default: "opencode/minimax-m2.5-free"
+    fallback_model_default: "custom-192-168-0-101-1234/google/gemma-4-e2b"
+    opencode_profile_id_default: "opencode:default"
+  tasks:
+    - name: Ensure OpenClaw main agent directory exists
+      ansible.builtin.file:
+        path: "{{ openclaw_agent_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Write auth-profiles.json for OpenCode Zen
+      ansible.builtin.shell: |
+        python3 - <<'PY'
+        import json
+        from pathlib import Path
+
+        source_path = Path("{{ opencode_auth_source_path }}")
+        target_path = Path("{{ openclaw_auth_profiles_path }}")
+        source = json.loads(source_path.read_text())
+        key = source.get("opencode", {}).get("key")
+        if not key:
+            raise SystemExit("Missing opencode key in source auth file")
+
+        payload = {
+            "profiles": {
+                "{{ opencode_profile_id | default(opencode_profile_id_default) }}": {
+                    "type": "api_key",
+                    "provider": "opencode",
+                    "key": key
+                }
+            }
+        }
+        target_path.write_text(json.dumps(payload, indent=2) + "\n")
+        print("updated")
+        PY
+      changed_when: true
+
+    - name: Update OpenClaw config auth metadata and primary model
+      ansible.builtin.shell: |
+        python3 - <<'PY'
+        import json
+        from pathlib import Path
+
+        config_path = Path("{{ openclaw_config_path }}")
+        config = json.loads(config_path.read_text())
+
+        auth = config.setdefault("auth", {})
+        profiles = auth.setdefault("profiles", {})
+        profile_id = "{{ opencode_profile_id | default(opencode_profile_id_default) }}"
+        profiles[profile_id] = {"provider": "opencode", "mode": "api_key"}
+        order = auth.setdefault("order", {})
+        order["opencode"] = [profile_id]
+
+        agents = config.setdefault("agents", {})
+        defaults = agents.setdefault("defaults", {})
+        defaults.pop("cliBackends", None)
+
+        model = defaults.setdefault("model", {})
+        model["primary"] = "{{ native_opencode_model | default(native_opencode_model_default) }}"
+
+        fallback = "{{ fallback_model | default(fallback_model_default) }}"
+        if fallback != model["primary"]:
+            model["fallbacks"] = [fallback]
+
+        models = defaults.setdefault("models", {})
+        models.setdefault(model["primary"], {})
+        if fallback != model["primary"]:
+            models.setdefault(fallback, {})
+
+        config_path.write_text(json.dumps(config, indent=2) + "\n")
+        print("updated")
+        PY
+      changed_when: true
+
+    - name: Restart OpenClaw gateway
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - --user
+          - restart
+          - "{{ openclaw_user_service_name }}"
+      changed_when: true

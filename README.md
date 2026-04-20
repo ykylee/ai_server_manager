@@ -22,6 +22,8 @@ This repository is a starter workflow for managing home-lab style servers with A
 - `docs/tailscale_openclaw_gateway_workflow.md` describes the remote-access gateway pattern with Tailscale, OpenClaw, and LM Studio.
 - `playbooks/recurring/` contains reusable operational playbooks.
 - `playbooks/one_off/` contains issue-specific or one-time corrective playbooks.
+- Reusable host operations such as standard reboot, `sudo-rs` compatible reboot, and hostname changes should live in `playbooks/recurring/`.
+- Incident cleanup, config recovery, and narrow host remediation should remain in `playbooks/one_off/`.
 
 ## Why this structure
 

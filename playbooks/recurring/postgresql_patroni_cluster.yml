@@ -1,0 +1,190 @@
+---
+- name: Configure Patroni PostgreSQL HA cluster
+  hosts: "{{ patroni_target | default('yklee-n5095:plex:bazzite') }}"
+  become: true
+  gather_facts: true
+  vars:
+    patroni_cluster_name: gitea-ha
+    patroni_version: "3.2.4"
+    postgresql_version: 16
+    pg_data_dir: "/var/lib/postgresql/16/main"
+    etcd_data_dir: "/var/lib/etcd"
+    patroni_api_port: 8008
+    patroni_pg_port: 5432
+    pg_hba_inline: |
+      host all all 0.0.0.0/0 scram-sha-256
+      host replication all 0.0.0.0/0 scram-sha-256
+    patroni_superuser_username: postgres
+    patroni_superuser_password: "postgres123"
+    patroni_replication_username: replicator
+    patroni_replication_password: "repl_pass_123"
+    patroni_replication_password_encrypted: ""
+    patroni_bootstrap_patroni_username: patroni
+    patroni_bootstrap_patroni_password: "patroni123"
+  tasks:
+    - name: Ensure PostgreSQL packages are installed
+      ansible.builtin.apt:
+        name:
+          - postgresql-16
+          - postgresql-client-16
+          - postgresql-contrib-16
+          - python3-psycopg2
+          - etcd
+        state: present
+        update_cache: true
+      when: ansible_os_family == 'Debian'
+
+    - name: Ensure Patroni and dependencies are installed
+      ansible.builtin.pip:
+        name:
+          - patroni==3.2.4
+          - psycopg2-binary
+          - python-etcd
+        state: present
+
+    - name: Stop existing PostgreSQL service
+      ansible.builtin.service:
+        name: postgresql
+        state: stopped
+        enabled: false
+      failed_when: false
+
+    - name: Create Patroni configuration
+      ansible.builtin.copy:
+        dest: /etc/patroni.yml
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          scope: {{ patroni_cluster_name }}
+          name: {{ inventory_hostname }}
+          
+          restapi:
+            listen: {{ ansible_host }}:{{ patroni_api_port }}
+            connect_address: {{ ansible_host }}:{{ patroni_api_port }}
+          
+          etcd:
+            hosts: {% for host in groups['patroni_cluster'] %}{{ hostvars[host].ansible_host }}:2379{% if not loop.last %},{% endif %}{% endfor %}
+            data_dir: {{ etcd_data_dir }}
+          
+          bootstrap:
+            method: initdb
+            dcs:
+              ttl: 30
+              loop_wait: 10
+              retry_timeout: 10
+              maximum_lag_on_failover: 1048576
+              primary_start_timeout: 300
+              synchronous_node_count_mode: quorum
+              postgresql:
+                use_pg_rewind: true
+                parameters:
+                  wal_level: replica
+                  max_wal_senders: 10
+                  max_replication_slots: 10
+                  hot_standby: on
+                  hot_standby_feedback: on
+                  search_path: public
+                  logging_collector: on
+                  log_directory: /var/log/postgresql
+                  log_filename: postgresql-%Y-%m-%d_%H%M%S.log
+          
+          postgresql:
+            pg_data: {{ pg_data_dir }}
+            pg_ctl: /usr/lib/postgresql/{{ postgresql_version }}/bin/pg_ctl
+            bin_dir: /usr/lib/postgresql/{{ postgresql_version }}/bin
+            data_checksums: true
+            parameters:
+              listen_addresses: '*'
+              port: {{ patroni_pg_port }}
+              hot_standby: on
+              max_connections: 200
+              shared_buffers: 256MB
+              effective_cache_size: 1GB
+              maintenance_work_mem: 64MB
+              checkpoint_completion_target: 0.9
+              wal_buffers: 16MB
+              default_statistics_target: 100
+              random_page_cost: 1.1
+              effective_io_concurrency: 200
+              work_mem: 4MB
+              min_wal_size: 80MB
+              max_wal_size: 1GB
+          
+          pg_hba:
+          - host all all 0.0.0.0/0 scram-sha-256
+          - host replication all 0.0.0.0/0 scram-sha-256
+
+          users:
+            postgres:
+              password: {{ patroni_superuser_password }}
+              options: -superuser
+            replicator:
+              password: {{ patroni_replication_password }}
+              options: -replication
+            patroni:
+              password: {{ patroni_bootstrap_patroni_password }}
+              options: -superuser
+
+    - name: Create PostgreSQL data directory
+      ansible.builtin.file:
+        path: "{{ pg_data_dir }}"
+        state: directory
+        owner: postgres
+        group: postgres
+        mode: "0700"
+
+    - name: Ensure etcd data directory exists
+      ansible.builtin.file:
+        path: "{{ etcd_data_dir }}"
+        state: directory
+        owner: etcd
+        group: etcd
+        mode: "0700"
+
+    - name: Configure etcd service
+      ansible.builtin.copy:
+        dest: /etc/etcd/etcd.conf.yml
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          name: {{ inventory_hostname }}
+          data-dir: {{ etcd_data_dir }}
+          listen-peer-urls: http://{{ ansible_host }}:2380
+          listen-client-urls: http://{{ ansible_host }}:2379
+          initial-advertise-peer-urls: http://{{ ansible_host }}:2380
+          advertise-client-urls: http://{{ ansible_host }}:2379
+          initial-cluster: {% for host in groups['patroni_cluster'] %}{{ hostvars[host].inventory_hostname }}=http://{{ hostvars[host].ansible_host }}:2380{% if not loop.last %},{% endif %}{% endfor %}
+          initial-cluster-state: new
+          initial-cluster-token: {{ patroni_cluster_name }}-token
+
+    - name: Create Patroni systemd service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/patroni.service
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Patroni PostgreSQL HA cluster
+          After=network.target etcd.service
+          
+          [Service]
+          Type=simple
+          User=postgres
+          Group=postgres
+          ExecStart=/usr/local/bin/patroni /etc/patroni.yml
+          Restart=on-failure
+          RestartSec=10
+          TimeoutStartSec=300
+          
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Enable and start Patroni service
+      ansible.builtin.systemd:
+        daemon_reload: true
+        name: patroni
+        enabled: true
+        state: started

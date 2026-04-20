@@ -1,0 +1,6 @@
+- name: Gitea HA Lab
+  folder: ""
+  type: file
+  options:
+    files:
+      - ./dashboards/*.json

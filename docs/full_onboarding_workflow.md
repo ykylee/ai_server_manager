@@ -274,8 +274,12 @@ SSH key login and privilege escalation are separate concerns.
 
 Some hosts may still require a `sudo` password after SSH key onboarding.
 Hosts using `sudo-rs` may not work reliably with standard Ansible `become` prompt handling and can require a documented `sudo -S` compatible pattern for mutating operations.
+If Ansible reports `Missing sudo password`, interpret that as a privilege-escalation requirement, not a broken SSH path.
+If Ansible reports `interactive authentication is required` or times out waiting for a privilege prompt, treat that as a likely `sudo-rs` mismatch and switch to a repository-standard `sudo -S` pattern.
+If direct `ssh` plus `printf '%s\n' '<password>' | sudo -S -k true` succeeds while Ansible `become` fails, record the host as requiring a documented `sudo -S` exception.
 
 That exception does not block this onboarding workflow, but it must be recorded once discovered.
+Reboot operations on such hosts can also require a dedicated one-off playbook that calls `/sbin/reboot` through `sudo -S` instead of `ansible.builtin.reboot`.
 
 ## Recommended Command Sequence
 

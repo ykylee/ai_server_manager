@@ -1,0 +1,81 @@
+---
+- name: Deploy Gitea with Docker Compose (Redis HA mode)
+  hosts: "{{ gitea_hosts | default('deskpi1,deskpi2') }}"
+  become: true
+  gather_facts: true
+  vars:
+    redis_host: "192.168.0.38"
+    gitea_data_path: "/srv/gitea/shared"
+  tasks:
+    - name: Ensure data directory exists
+      ansible.builtin.file:
+        path: "{{ gitea_data_path }}"
+        state: directory
+        owner: 1000
+        group: 1000
+        mode: "0755"
+
+    - name: Deploy docker-compose.yml
+      ansible.builtin.copy:
+        dest: "{{ gitea_data_path }}/docker-compose.yml"
+        owner: 1000
+        group: 1000
+        mode: "0644"
+        content: |
+          version: "3.8"
+          
+          services:
+            gitea:
+              image: gitea/gitea:latest
+              container_name: gitea
+              restart: unless-stopped
+              ports:
+                - "3000:3000"
+                - "2222:22"
+              volumes:
+                - /srv/gitea/shared:/data
+                - /etc/localtime:/etc/localtime:ro
+              environment:
+                - GITEA__CACHE__HOST=redis://{{ redis_host }}:6379/1
+                - GITEA__SESSION__PROVIDER_CONFIG=redis://{{ redis_host }}:6379/2
+                - GITEA__QUEUE__CONN_STR=redis://{{ redis_host }}:6379/0
+          networks:
+            gitea_network:
+              driver: bridge
+          
+          networks:
+            gitea_network:
+              name: gitea_network
+      notify: Restart Gitea containers
+
+    - name: Stop any existing gitea containers
+      community.docker.docker_container:
+        name: gitea
+        state: stopped
+      ignore_errors: true
+
+    - name: Start Gitea with docker-compose
+      community.docker.docker_compose_v2:
+        project_src: "{{ gitea_data_path }}"
+        files:
+          - docker-compose.yml
+        state: present
+
+    - name: Wait for Gitea to start
+      ansible.builtin.wait_for:
+        port: 3000
+        delay: 10
+        timeout: 60
+
+    - name: Verify Gitea is running
+      community.docker.docker_container:
+        name: gitea
+        state: started
+
+  handlers:
+    - name: Restart Gitea containers
+      community.docker.docker_compose_v2:
+        project_src: "{{ gitea_data_path }}"
+        files:
+          - docker-compose.yml
+        state: restarted

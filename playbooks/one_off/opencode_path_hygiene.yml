@@ -1,0 +1,82 @@
+---
+- name: Normalize user PATH for OpenCode and related CLI tools
+  hosts: "{{ opencode_target | default('yklee-n5095') }}"
+  become: false
+  gather_facts: false
+  vars:
+    user_home: "/home/{{ ansible_user }}"
+    npm_global_bin: "{{ user_home }}/.npm-global/bin"
+    local_bin: "{{ user_home }}/.local/bin"
+    user_bin: "{{ user_home }}/bin"
+    environment_d_dir: "{{ user_home }}/.config/environment.d"
+    environment_d_file: "{{ environment_d_dir }}/10-opencode-path.conf"
+    desired_path_prefix: "{{ npm_global_bin }}:{{ local_bin }}:{{ user_bin }}"
+  tasks:
+    - name: Ensure local user bin directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ local_bin }}"
+        - "{{ user_bin }}"
+        - "{{ environment_d_dir }}"
+
+    - name: Symlink OpenCode into local bin
+      ansible.builtin.file:
+        src: "{{ npm_global_bin }}/opencode"
+        dest: "{{ local_bin }}/opencode"
+        state: link
+
+    - name: Symlink OpenClaw into local bin
+      ansible.builtin.file:
+        src: "{{ npm_global_bin }}/openclaw"
+        dest: "{{ local_bin }}/openclaw"
+        state: link
+
+    - name: Ensure PATH export is present in bashrc
+      ansible.builtin.lineinfile:
+        path: "{{ user_home }}/.bashrc"
+        line: 'export PATH="{{ desired_path_prefix }}:$PATH"'
+        create: true
+        mode: "0644"
+
+    - name: Ensure PATH export is present in zshrc
+      ansible.builtin.lineinfile:
+        path: "{{ user_home }}/.zshrc"
+        line: 'export PATH="{{ desired_path_prefix }}:$PATH"'
+        create: true
+        mode: "0644"
+
+    - name: Ensure PATH export is present in profile
+      ansible.builtin.lineinfile:
+        path: "{{ user_home }}/.profile"
+        line: 'export PATH="{{ desired_path_prefix }}:$PATH"'
+        create: true
+        mode: "0644"
+
+    - name: Write systemd user environment PATH override
+      ansible.builtin.copy:
+        dest: "{{ environment_d_file }}"
+        mode: "0644"
+        content: |
+          PATH={{ desired_path_prefix }}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+    - name: Import PATH into systemd user environment
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - --user
+          - import-environment
+          - PATH
+      environment:
+        PATH: "{{ desired_path_prefix }}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+      changed_when: true
+
+    - name: Verify login shell resolves OpenCode
+      ansible.builtin.command:
+        argv:
+          - bash
+          - -lc
+          - "command -v opencode && command -v openclaw"
+      changed_when: false

@@ -1,0 +1,54 @@
+---
+- name: Disable mention requirement for a Nextcloud Talk room
+  hosts: "{{ openclaw_gateway_target | default('yklee-n5095') }}"
+  become: false
+  gather_facts: false
+  vars:
+    openclaw_user_home: "/home/{{ ansible_user }}"
+    openclaw_config_path: "{{ openclaw_user_home }}/.openclaw/openclaw.json"
+    openclaw_user_service_name: "openclaw-gateway"
+    nextcloud_room_token_default: "rw45yswo"
+  tasks:
+    - name: Update Nextcloud Talk room activation policy
+      ansible.builtin.shell: |
+        python3 - <<'PY'
+        import json
+        from pathlib import Path
+
+        config_path = Path("{{ openclaw_config_path }}")
+        config = json.loads(config_path.read_text())
+
+        channels = config.setdefault("channels", {})
+        nextcloud = channels.setdefault("nextcloud-talk", {})
+        rooms = nextcloud.setdefault("rooms", {})
+        room_token = "{{ nextcloud_room_token | default(nextcloud_room_token_default) }}"
+        room = rooms.setdefault(room_token, {})
+        room["requireMention"] = False
+
+        config_path.write_text(json.dumps(config, indent=2) + "\n")
+        print("updated")
+        PY
+      changed_when: true
+
+    - name: Restart OpenClaw gateway user service
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - --user
+          - restart
+          - "{{ openclaw_user_service_name }}"
+      changed_when: true
+
+    - name: Show resulting room config
+      ansible.builtin.shell: |
+        python3 - <<'PY'
+        import json
+        from pathlib import Path
+
+        config_path = Path("{{ openclaw_config_path }}")
+        config = json.loads(config_path.read_text())
+        room_token = "{{ nextcloud_room_token | default(nextcloud_room_token_default) }}"
+        room = config.get("channels", {}).get("nextcloud-talk", {}).get("rooms", {}).get(room_token, {})
+        print(json.dumps({room_token: room}, indent=2))
+        PY
+      changed_when: false

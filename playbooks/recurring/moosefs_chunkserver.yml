@@ -1,0 +1,77 @@
+---
+- name: Configure MooseFS ChunkServer
+  hosts: deskpi1,deskpi2,deskpi3,deskpi4,deskpi5,deskpi6
+  become: true
+  gather_facts: true
+  vars:
+    moosefs_storage_dir: "/srv/external_ssd/mfs"
+  tasks:
+    - name: Create keyrings directory
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Download MooseFS GPG key
+      ansible.builtin.get_url:
+        url: https://repository.moosefs.com/moosefs.key
+        dest: /etc/apt/keyrings/moosefs.gpg
+        mode: "0644"
+
+    - name: Add MooseFS repository
+      ansible.builtin.apt_repository:
+        repo: "deb [signed-by=/etc/apt/keyrings/moosefs.gpg] http://repository.moosefs.com/moosefs-4/apt/debian/trixie trixie main"
+        state: present
+
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+      changed_when: false
+
+    - name: Install MooseFS ChunkServer
+      ansible.builtin.apt:
+        name:
+          - moosefs-chunkserver
+        state: present
+
+    - name: Ensure MooseFS storage directory exists
+      ansible.builtin.file:
+        path: "{{ moosefs_storage_dir }}"
+        state: directory
+        owner: mfs
+        group: mfs
+        mode: "0755"
+
+    - name: Configure MooseFS Master host
+      ansible.builtin.lineinfile:
+        path: /etc/moosefs/moosefs-chunkserver.cfg
+        regexp: ^MASTER_HOST=
+        line: "MASTER_HOST=192.168.0.42"
+        create: true
+        mode: "0644"
+
+    - name: Configure MooseFS ChunkServer storage directory
+      ansible.builtin.lineinfile:
+        path: /etc/moosefs/moosefs-chunkserver.cfg
+        regexp: ^MFSCHUNKSERVERDIR=
+        line: "MFSCHUNKSERVERDIR={{ moosefs_storage_dir }}"
+        create: true
+        mode: "0644"
+
+    - name: Configure MooseFS HDD definition
+      ansible.builtin.copy:
+        content: "/srv/external_ssd/mfs\n"
+        dest: /etc/moosefs/mfshdd.cfg
+        mode: "0644"
+
+    - name: Ensure MooseFS service is enabled and started
+      ansible.builtin.service:
+        name: moosefs-chunkserver
+        enabled: true
+        state: started
+
+  handlers:
+    - name: Restart MooseFS ChunkServer
+      ansible.builtin.service:
+        name: moosefs-chunkserver
+        state: restarted

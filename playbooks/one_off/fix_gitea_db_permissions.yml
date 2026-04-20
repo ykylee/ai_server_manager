@@ -1,0 +1,27 @@
+---
+- name: Fix Gitea database permissions
+  hosts: "{{ db_target | default('yklee-n5095') }}"
+  become: true
+  gather_facts: true
+  vars:
+    gitea_db_name: "{{ gitea_db_name | default('gitea') }}"
+    gitea_db_user: "{{ gitea_db_user | default('gitea') }}"
+  tasks:
+    - name: Grant schema permissions to gitea user
+      community.postgresql.postgresql_user:
+        name: "{{ gitea_db_user }}"
+        role_attr_flags: CREATEROLE,LOGIN
+        priv: "CONNECT ON DATABASE {{ gitea_db_name }}"
+
+    - name: Grant schema ownership
+      community.postgresql.postgresql_schema:
+        name: public
+        owner: "{{ gitea_db_user }}"
+
+    - name: Grant table permissions
+      community.postgresql.postgresql_privs:
+        type: table
+        schemas: public
+        role: "{{ gitea_db_user }}"
+        grant_option: true
+        state: present

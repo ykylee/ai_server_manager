@@ -1,0 +1,72 @@
+---
+- name: Configure explicit Nextcloud Talk mention patterns for OpenClaw
+  hosts: "{{ openclaw_gateway_target | default('yklee-n5095') }}"
+  become: false
+  gather_facts: false
+  vars:
+    openclaw_user_home: "/home/{{ ansible_user }}"
+    openclaw_config_path: "{{ openclaw_user_home }}/.openclaw/openclaw.json"
+    openclaw_user_service_name: "openclaw-gateway"
+    openclaw_agent_id_default: "main"
+    nextcloud_mention_patterns_default:
+      - "@openclaw-ip"
+      - "openclaw-ip"
+      - "@openclaw"
+      - "openclaw"
+  tasks:
+    - name: Update agent group mention patterns
+      ansible.builtin.shell: |
+        python3 - <<'PY'
+        import json
+        from pathlib import Path
+
+        config_path = Path("{{ openclaw_config_path }}")
+        config = json.loads(config_path.read_text())
+
+        agents = config.setdefault("agents", {})
+        agent_list = agents.setdefault("list", [])
+        agent_id = "{{ openclaw_agent_id | default(openclaw_agent_id_default) }}"
+        patterns = {{ (nextcloud_mention_patterns | default(nextcloud_mention_patterns_default)) | to_json }}
+
+        target = None
+        for agent in agent_list:
+          if agent.get("id") == agent_id:
+            target = agent
+            break
+
+        if target is None:
+          raise SystemExit(f"agent not found: {agent_id}")
+
+        group_chat = target.setdefault("groupChat", {})
+        group_chat["mentionPatterns"] = patterns
+
+        config_path.write_text(json.dumps(config, indent=2) + "\n")
+        print("updated")
+        PY
+      changed_when: true
+
+    - name: Restart OpenClaw gateway user service
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - --user
+          - restart
+          - "{{ openclaw_user_service_name }}"
+      changed_when: true
+
+    - name: Show resulting mention patterns
+      ansible.builtin.shell: |
+        python3 - <<'PY'
+        import json
+        from pathlib import Path
+
+        config_path = Path("{{ openclaw_config_path }}")
+        config = json.loads(config_path.read_text())
+        for agent in config.get("agents", {}).get("list", []):
+          if agent.get("id") == "{{ openclaw_agent_id | default(openclaw_agent_id_default) }}":
+            print(json.dumps(agent.get("groupChat", {}), indent=2))
+            break
+        else:
+          raise SystemExit("agent not found")
+        PY
+      changed_when: false

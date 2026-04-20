@@ -1,0 +1,71 @@
+---
+- name: Recover OpenClaw config from last known good backup while preserving added agents
+  hosts: "{{ openclaw_gateway_target | default('yklee-n5095') }}"
+  become: false
+  gather_facts: false
+  vars:
+    openclaw_user_home: "/home/{{ ansible_user }}"
+    openclaw_config_path: "{{ openclaw_user_home }}/.openclaw/openclaw.json"
+    openclaw_backup_path: "{{ openclaw_user_home }}/.openclaw/openclaw.json.bak"
+    openclaw_user_service_name: "openclaw-gateway"
+  tasks:
+    - name: Recover clobbered OpenClaw config
+      ansible.builtin.shell: |
+        python3 - <<'PY'
+        import json
+        from pathlib import Path
+
+        config_path = Path("{{ openclaw_config_path }}")
+        backup_path = Path("{{ openclaw_backup_path }}")
+
+        current = json.loads(config_path.read_text())
+        backup = json.loads(backup_path.read_text())
+
+        current_agents = current.get("agents", {}).get("list", [])
+        backup_agents = backup.setdefault("agents", {}).setdefault("list", [])
+        existing_ids = {agent.get("id") for agent in backup_agents}
+
+        for agent in current_agents:
+          agent_id = agent.get("id")
+          if agent_id not in existing_ids:
+            backup_agents.append(agent)
+            existing_ids.add(agent_id)
+
+        current_defaults = current.get("agents", {}).get("defaults", {})
+        backup_defaults = backup.setdefault("agents", {}).setdefault("defaults", {})
+        for key, value in current_defaults.items():
+          backup_defaults[key] = value
+
+        current_meta = current.get("meta")
+        if current_meta:
+          backup["meta"] = current_meta
+
+        config_path.write_text(json.dumps(backup, indent=2) + "\n")
+        print("recovered")
+        PY
+      changed_when: true
+
+    - name: Restart OpenClaw gateway user service
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - --user
+          - restart
+          - "{{ openclaw_user_service_name }}"
+      changed_when: true
+
+    - name: Verify recovered config
+      ansible.builtin.shell: |
+        python3 - <<'PY'
+        import json
+        from pathlib import Path
+
+        config_path = Path("{{ openclaw_config_path }}")
+        config = json.loads(config_path.read_text())
+        print(json.dumps({
+          "gateway_mode": config.get("gateway", {}).get("mode"),
+          "channels": sorted(config.get("channels", {}).keys()),
+          "agent_ids": [agent.get("id") for agent in config.get("agents", {}).get("list", [])],
+        }, indent=2))
+        PY
+      changed_when: false

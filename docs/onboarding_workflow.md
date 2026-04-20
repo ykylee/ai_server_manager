@@ -66,6 +66,9 @@ After that point, SSH login should no longer be treated as password-based for ro
 However, SSH authentication and privilege escalation are separate concerns.
 Some hosts may still require a `sudo` password for mutating operations even after SSH key bootstrap is complete.
 In the current fleet, hosts that use `sudo-rs` can require `ansible_become_password` and a `sudo -S` compatible playbook pattern until passwordless privilege escalation is set up.
+If Ansible reports `Missing sudo password`, treat that as a privilege-escalation requirement rather than an SSH failure.
+If Ansible reports `interactive authentication is required` or times out waiting for a privilege prompt, treat that as a likely `sudo-rs` mismatch and switch to the documented `sudo -S` playbook pattern.
+If direct `ssh` plus `printf '%s\n' '<password>' | sudo -S -k true` works while Ansible `become` fails, record the host as requiring a `sudo -S` compatible exception.
 
 ## AI agent behavior
 
@@ -107,4 +110,5 @@ python3 scripts/export_ansible_inventory.py --inventory inventory/servers.privat
 - Password login should be removed from the inventory after key authentication is verified.
 - SSH key bootstrap does not automatically imply passwordless `sudo`.
 - If a host uses `sudo-rs` or rejects Ansible's normal `become` prompt handling, document that host as requiring a privilege-escalation exception during mutating runs.
+- Reboot actions on `sudo-rs` hosts may require a dedicated one-off playbook that triggers reboot through `sudo -S` instead of `ansible.builtin.reboot`.
 - If the local machine does not yet have an SSH key pair, generate one before running the bootstrap playbook.

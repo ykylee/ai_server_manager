@@ -1,0 +1,64 @@
+---
+- name: Switch OpenClaw to native OpenCode provider
+  hosts: "{{ openclaw_gateway_target | default('yklee-n5095') }}"
+  become: false
+  gather_facts: false
+  vars:
+    openclaw_user_home: "/home/{{ ansible_user }}"
+    openclaw_config_path: "{{ openclaw_user_home }}/.openclaw/openclaw.json"
+    openclaw_user_service_name: "openclaw-gateway"
+    opencode_auth_file: "{{ openclaw_user_home }}/.local/share/opencode/auth.json"
+    native_opencode_model_default: "opencode/minimax-m2.5-free"
+    fallback_model_default: "custom-192-168-0-101-1234/google/gemma-4-e2b"
+  tasks:
+    - name: Reconfigure OpenClaw for native OpenCode provider
+      ansible.builtin.shell: |
+        python3 - <<'PY'
+        import json
+        from pathlib import Path
+
+        config_path = Path("{{ openclaw_config_path }}")
+        config = json.loads(config_path.read_text())
+        auth_path = Path("{{ opencode_auth_file }}")
+
+        opencode_key = None
+        if auth_path.exists():
+            auth = json.loads(auth_path.read_text())
+            opencode_key = auth.get("opencode", {}).get("key")
+
+        agents = config.setdefault("agents", {})
+        defaults = agents.setdefault("defaults", {})
+
+        defaults.pop("cliBackends", None)
+
+        model = defaults.setdefault("model", {})
+        model["primary"] = "{{ native_opencode_model | default(native_opencode_model_default) }}"
+
+        fallback = "{{ fallback_model | default(fallback_model_default) }}"
+        if fallback != model["primary"]:
+            model["fallbacks"] = [fallback]
+        else:
+            model.pop("fallbacks", None)
+
+        models = defaults.setdefault("models", {})
+        models.setdefault(model["primary"], {})
+        if fallback != model["primary"]:
+            models.setdefault(fallback, {})
+
+        if opencode_key:
+            env = config.setdefault("env", {})
+            env["OPENCODE_API_KEY"] = opencode_key
+
+        config_path.write_text(json.dumps(config, indent=2) + "\n")
+        print("updated")
+        PY
+      changed_when: true
+
+    - name: Restart OpenClaw gateway
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - --user
+          - restart
+          - "{{ openclaw_user_service_name }}"
+      changed_when: true

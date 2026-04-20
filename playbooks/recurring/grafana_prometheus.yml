@@ -1,0 +1,113 @@
+---
+- name: Deploy Grafana + Prometheus monitoring stack
+  hosts: "{{ monitoring_target | default('plex') }}"
+  become: true
+  gather_facts: true
+  vars:
+    grafana_version: "11.0.0"
+    prometheus_version: "2.54.0"
+    node_exporter_version: "1.8.1"
+    grafana_admin_password: admin123
+    prometheus_retention: "15d"
+  tasks:
+    - name: Ensure Docker and docker-compose are installed
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - docker-compose
+        state: present
+        update_cache: true
+
+    - name: Create monitoring directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - /opt/monitoring/prometheus/data
+        - /opt/monitoring/grafana/data
+        - /opt/monitoring/node_exporter
+
+    - name: Create Prometheus config
+      ansible.builtin.copy:
+        dest: /opt/monitoring/prometheus/prometheus.yml
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          global:
+            scrape_interval: 15s
+            evaluation_interval: 15s
+          
+          alerting:
+            alertmanagers:
+              - static_configs:
+                  - targets: []
+          
+          rule_files: []
+          
+          scrape_configs:
+            - job_name: 'prometheus'
+              static_configs:
+                - targets: ['localhost:9090']
+            
+            - job_name: 'node_exporter'
+              static_configs:
+                - targets:
+                  - '192.168.0.38:9100'  # yklee-n5095
+                  - '192.168.0.42:9100'  # deskpi3
+                  - '192.168.0.43:9100'  # deskpi2
+                  - '192.168.0.46:9100'  # deskpi1
+                  - '192.168.0.86:9100'  # dacpi
+
+    - name: Create docker-compose for monitoring stack
+      ansible.builtin.copy:
+        dest: /opt/monitoring/docker-compose.yml
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          services:
+            prometheus:
+              image: prom/prometheus:v{{ prometheus_version }}
+              container_name: prometheus
+              command:
+                - '--config.file=/etc/prometheus/prometheus.yml'
+                - '--storage.tsdb.path=/prometheus'
+                - '--storage.tsdb.retention.time={{ prometheus_retention }}'
+              ports:
+                - "9090:9090"
+              volumes:
+                - /opt/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+                - /opt/monitoring/prometheus/data:/prometheus
+              restart: unless-stopped
+            
+            grafana:
+              image: grafana/grafana:latest
+              container_name: grafana
+              environment:
+                - GF_SECURITY_ADMIN_PASSWORD={{ grafana_admin_password }}
+                - GF_USERS_ALLOW_SIGN_UP=false
+              ports:
+                - "3000:3000"
+              volumes:
+                - /opt/monitoring/grafana/data:/var/lib/grafana
+              restart: unless-stopped
+
+    - name: Start monitoring stack
+      ansible.builtin.shell:
+        cmd: cd /opt/monitoring && docker compose up -d
+        creates: /opt/monitoring/docker-compose.yml
+
+    - name: Wait for services to be ready
+      ansible.builtin.wait_for:
+        port: 3000
+        delay: 10
+        timeout: 60
+
+    - name: Display access information
+      debug:
+        msg: |
+          Grafana: http://{{ ansible_host }}:3000
+          Prometheus: http://{{ ansible_host }}:9090
+          Default admin: admin / {{ grafana_admin_password }}

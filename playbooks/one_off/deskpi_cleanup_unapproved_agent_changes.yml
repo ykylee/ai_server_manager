@@ -1,0 +1,79 @@
+---
+- name: Revert unapproved agent-installed packages on deskpi nodes
+  hosts: "{{ cleanup_target | default('deskpi1') }}"
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Stop unwanted services
+      ansible.builtin.service:
+        name: "{{ item }}"
+        state: stopped
+        enabled: false
+      loop:
+        - docker
+        - docker.socket
+        - containerd
+        - tailscaled
+      failed_when: false
+
+    - name: Remove unwanted packages
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - docker-cli
+          - docker-buildx
+          - containerd
+          - runc
+          - criu
+          - python3-pycriu
+          - python3-protobuf
+          - needrestart
+          - tini
+          - iptables
+          - libip4tc2
+          - libip6tc2
+          - libnet1
+          - libprotobuf-c1
+          - libcompel1
+          - libmodule-find-perl
+          - libsort-naturally-perl
+          - libterm-readkey-perl
+          - libproc-processtable-perl
+          - libintl-perl
+          - libintl-xs-perl
+          - tailscale
+          - tailscale-archive-keyring
+        state: absent
+        purge: true
+        autoremove: true
+        update_cache: true
+
+    - name: Remove Tailscale apt source
+      ansible.builtin.file:
+        path: /etc/apt/sources.list.d/tailscale.list
+        state: absent
+
+    - name: Remove Docker state directory
+      ansible.builtin.file:
+        path: /var/lib/docker
+        state: absent
+
+    - name: Remove Tailscale state directory
+      ansible.builtin.file:
+        path: /var/lib/tailscale
+        state: absent
+
+    - name: Remove Docker runtime socket
+      ansible.builtin.file:
+        path: /run/docker.sock
+        state: absent
+
+    - name: Verify removed package status
+      ansible.builtin.shell: |
+        dpkg -l | egrep 'docker|containerd|tailscale' || true
+      changed_when: false
+
+    - name: Verify unwanted services are inactive
+      ansible.builtin.shell: |
+        systemctl list-units --type=service --state=running --no-pager | egrep 'docker|containerd|tailscale' || true
+      changed_when: false

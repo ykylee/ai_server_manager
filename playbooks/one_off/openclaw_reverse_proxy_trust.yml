@@ -1,0 +1,51 @@
+---
+- name: Trust reverse proxy addresses for OpenClaw
+  hosts: "{{ openclaw_gateway_target | default('yklee-n5095') }}"
+  become: true
+  gather_facts: true
+  vars:
+    openclaw_user: "{{ ansible_user }}"
+    openclaw_user_home: "/home/{{ ansible_user }}"
+    openclaw_npm_prefix: "/home/{{ ansible_user }}/.npm-global"
+    openclaw_trusted_proxies: "{{ openclaw_trusted_proxies | default([]) }}"
+  tasks:
+    - name: Set trusted proxies
+      become_user: "{{ openclaw_user }}"
+      ansible.builtin.command:
+        argv:
+          - "{{ openclaw_npm_prefix }}/bin/openclaw"
+          - config
+          - set
+          - gateway.trustedProxies
+          - "{{ openclaw_trusted_proxies | to_json }}"
+          - --strict-json
+      environment:
+        HOME: "{{ openclaw_user_home }}"
+        PATH: "/usr/bin:/bin:/usr/local/bin:{{ openclaw_npm_prefix }}/bin"
+      register: openclaw_trusted_proxies_result
+      changed_when: "'Config overwrite' in openclaw_trusted_proxies_result.stdout"
+
+    - name: Restart OpenClaw gateway service
+      become_user: "{{ openclaw_user }}"
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - --user
+          - restart
+          - openclaw-gateway
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.user_uid }}"
+      changed_when: false
+
+    - name: Verify trusted proxies config
+      become_user: "{{ openclaw_user }}"
+      ansible.builtin.command:
+        argv:
+          - "{{ openclaw_npm_prefix }}/bin/openclaw"
+          - config
+          - get
+          - gateway.trustedProxies
+      environment:
+        HOME: "{{ openclaw_user_home }}"
+        PATH: "/usr/bin:/bin:/usr/local/bin:{{ openclaw_npm_prefix }}/bin"
+      changed_when: false

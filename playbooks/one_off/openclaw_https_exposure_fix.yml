@@ -1,0 +1,116 @@
+---
+- name: Repair OpenClaw secure exposure via Tailscale Serve HTTPS
+  hosts: "{{ openclaw_gateway_target | default('yklee-n5095') }}"
+  become: true
+  gather_facts: true
+  vars:
+    openclaw_user: "{{ ansible_user }}"
+    openclaw_user_home: "/home/{{ ansible_user }}"
+    openclaw_npm_prefix: "/home/{{ ansible_user }}/.npm-global"
+    openclaw_gateway_bind: "{{ openclaw_gateway_bind | default('loopback') }}"
+    openclaw_gateway_port: "{{ openclaw_gateway_port | default(3000) }}"
+    openclaw_tailscale_https_port: "{{ openclaw_tailscale_https_port | default(443) }}"
+    openclaw_control_ui_allowed_origins: "{{ openclaw_control_ui_allowed_origins | default([]) }}"
+  tasks:
+    - name: Set OpenClaw gateway bind mode back to loopback
+      become_user: "{{ openclaw_user }}"
+      ansible.builtin.command:
+        argv:
+          - "{{ openclaw_npm_prefix }}/bin/openclaw"
+          - config
+          - set
+          - gateway.bind
+          - "{{ openclaw_gateway_bind }}"
+      environment:
+        HOME: "{{ openclaw_user_home }}"
+        PATH: "/usr/bin:/bin:/usr/local/bin:{{ openclaw_npm_prefix }}/bin"
+      register: openclaw_bind_config
+      changed_when: "'Config overwrite' in openclaw_bind_config.stdout"
+
+    - name: Restrict Control UI allowed origins to HTTPS entrypoints
+      become_user: "{{ openclaw_user }}"
+      ansible.builtin.command:
+        argv:
+          - "{{ openclaw_npm_prefix }}/bin/openclaw"
+          - config
+          - set
+          - gateway.controlUi.allowedOrigins
+          - "{{ openclaw_control_ui_allowed_origins | to_json }}"
+          - --strict-json
+      environment:
+        HOME: "{{ openclaw_user_home }}"
+        PATH: "/usr/bin:/bin:/usr/local/bin:{{ openclaw_npm_prefix }}/bin"
+      register: openclaw_allowed_origins
+      changed_when: "'Config overwrite' in openclaw_allowed_origins.stdout"
+
+    - name: Disable insecure auth override
+      become_user: "{{ openclaw_user }}"
+      ansible.builtin.command:
+        argv:
+          - "{{ openclaw_npm_prefix }}/bin/openclaw"
+          - config
+          - set
+          - gateway.controlUi.allowInsecureAuth
+          - "false"
+          - --strict-json
+      environment:
+        HOME: "{{ openclaw_user_home }}"
+        PATH: "/usr/bin:/bin:/usr/local/bin:{{ openclaw_npm_prefix }}/bin"
+      register: openclaw_insecure_auth
+      changed_when: "'Config overwrite' in openclaw_insecure_auth.stdout"
+
+    - name: Re-enable device identity requirement
+      become_user: "{{ openclaw_user }}"
+      ansible.builtin.command:
+        argv:
+          - "{{ openclaw_npm_prefix }}/bin/openclaw"
+          - config
+          - set
+          - gateway.controlUi.dangerouslyDisableDeviceAuth
+          - "false"
+          - --strict-json
+      environment:
+        HOME: "{{ openclaw_user_home }}"
+        PATH: "/usr/bin:/bin:/usr/local/bin:{{ openclaw_npm_prefix }}/bin"
+      register: openclaw_device_auth
+      changed_when: "'Config overwrite' in openclaw_device_auth.stdout"
+
+    - name: Restart OpenClaw gateway service
+      become_user: "{{ openclaw_user }}"
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - --user
+          - restart
+          - openclaw-gateway
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.user_uid }}"
+      changed_when: false
+
+    - name: Reset any stale Tailscale Serve config
+      ansible.builtin.command:
+        argv:
+          - tailscale
+          - serve
+          - reset
+      changed_when: false
+
+    - name: Publish OpenClaw over Tailscale HTTPS
+      ansible.builtin.command:
+        argv:
+          - tailscale
+          - serve
+          - --yes
+          - --bg
+          - --https={{ openclaw_tailscale_https_port }}
+          - localhost:{{ openclaw_gateway_port }}
+      register: tailscale_serve_openclaw
+      changed_when: tailscale_serve_openclaw.rc == 0
+
+    - name: Show Tailscale Serve status
+      ansible.builtin.command:
+        argv:
+          - tailscale
+          - serve
+          - status
+      changed_when: false

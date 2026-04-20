@@ -145,6 +145,23 @@ python3 scripts/update_inventory_applications.py \
 python3 scripts/run_reporting_workflow.py
 ```
 
+### Quick Status Check
+
+To check current server status at any time:
+
+```bash
+python3 scripts/run_reporting_workflow.py \
+  --inventory inventory/servers.private.json \
+  --briefing-markdown reports/status_briefing.md \
+  --briefing-json reports/status_briefing.json \
+  --skip-ansible-health-check
+```
+
+This will:
+1. Probe all servers via SSH
+2. Update inventory specs
+3. Generate fresh status briefing in `reports/status_briefing.md` and `.json`
+
 ### H. Full new-server onboarding expectation
 
 For a new host, the expected sequence is:
@@ -219,6 +236,23 @@ When modifying those hosts:
 - prefer the already-established repository pattern over inventing a new workaround
 - document the exception in playbooks and user-facing summaries
 - verify the host again after the change
+
+### Common `become` Failure Patterns
+
+- If Ansible fails with `Missing sudo password`, do not assume SSH access is broken.
+- That error usually means SSH key login works but privilege escalation still requires `ansible_become_password`.
+- If Ansible fails with `interactive authentication is required` or times out waiting for a privilege prompt on a `sudo-rs` host, prefer a repository-standard `sudo -S` shell pattern inside an Ansible playbook instead of normal `become`.
+- If a direct SSH command like `printf '%s\n' '<password>' | sudo -S -k true` works but Ansible `become` fails, treat that as a `become` transport mismatch, not a bad password.
+- For `sudo-rs` hosts, reboot operations may need a host-specific one-off playbook that triggers `/sbin/reboot` through `sudo -S` instead of `ansible.builtin.reboot`.
+- After any reboot triggered through an exception path, verify the host is actually back and then regenerate probes and briefing output so stale `reboot required` findings are cleared.
+- Do not silently keep retrying standard `become` on the same host once a `sudo-rs` pattern has already been confirmed to be necessary.
+
+### Practical Decision Rule
+
+- Standard `become` is the default for normal Linux hosts.
+- Use `ansible_become_password` with standard `become` when the host uses ordinary `sudo` but is not passwordless.
+- Use a documented `sudo -S` compatible playbook pattern when the host uses `sudo-rs` or when Ansible's privilege escalation layer is known to mis-handle the prompt.
+- Record which path was required in the workflow docs or user-facing summary if the behavior is host-specific.
 
 ## Anti-Patterns
 

@@ -1,0 +1,46 @@
+---
+- name: Configure MooseFS Metalogger
+  hosts: "{{ moosefs_metalogger_host | default('deskpi1') }}"
+  become: true
+  gather_facts: true
+  vars:
+    moosefs_metalogger_host: "{{ moosefs_metalogger_host | default('deskpi1') }}"
+    moosefs_master_host: "{{ moosefs_master_host | default('192.168.0.42') }}"
+  tasks:
+    - name: Add MooseFS repository
+      ansible.builtin.copy:
+        content: |
+          [arch=any]
+          Signed-By=/etc/apt/keyrings/moosefs.gpg
+        dest: /etc/apt/sources.list.d/moosefs.list
+        mode: "0644"
+
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+      changed_when: false
+
+    - name: Install MooseFS Metalogger
+      ansible.builtin.apt:
+        name:
+          - moosefs-metalogger
+        state: present
+
+    - name: Configure MooseFS Metalogger
+      ansible.builtin.lineinfile:
+        path: /etc/moosefs/moosefs-metalogger.cfg
+        regexp: ^MASTER_HOST=
+        line: "MASTER_HOST={{ moosefs_master_host }}"
+      notify: Restart MooseFS Metalogger
+
+    - name: Ensure MooseFS service is enabled and started
+      ansible.builtin.service:
+        name: moosefs-metalogger
+        enabled: true
+        state: started
+
+  handlers:
+    - name: Restart MooseFS Metalogger
+      ansible.builtin.service:
+        name: moosefs-metalogger
+        state: restarted

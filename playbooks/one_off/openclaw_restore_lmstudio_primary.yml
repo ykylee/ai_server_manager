@@ -1,0 +1,77 @@
+---
+- name: Restore OpenClaw primary model to LM Studio provider
+  hosts: "{{ openclaw_gateway_target | default('yklee-n5095') }}"
+  become: false
+  gather_facts: false
+  vars:
+    openclaw_user_home: "/home/{{ ansible_user }}"
+    openclaw_config_path: "{{ openclaw_user_home }}/.openclaw/openclaw.json"
+    openclaw_user_service_name: "openclaw-gateway"
+    lmstudio_model_ref_default: "custom-192-168-0-101-1234/google/gemma-4-e2b"
+    lmstudio_base_url_default: "http://192.168.0.101:1234/v1"
+    lmstudio_api_key_default: "lm-studio"
+    lmstudio_model_id_default: "google/gemma-4-e2b"
+    lmstudio_context_window_default: 16384
+    lmstudio_max_tokens_default: 1024
+  tasks:
+    - name: Restore LM Studio model as primary provider
+      ansible.builtin.shell: |
+        python3 - <<'PY'
+        import json
+        from pathlib import Path
+
+        config_path = Path("{{ openclaw_config_path }}")
+        config = json.loads(config_path.read_text())
+
+        config.pop("env", None)
+
+        agents = config.setdefault("agents", {})
+        defaults = agents.setdefault("defaults", {})
+        defaults.pop("cliBackends", None)
+
+        model = defaults.setdefault("model", {})
+        model["primary"] = "{{ lmstudio_model_ref | default(lmstudio_model_ref_default) }}"
+        model.pop("fallbacks", None)
+
+        models_allowlist = defaults.setdefault("models", {})
+        models_allowlist.clear()
+        models_allowlist[model["primary"]] = {}
+
+        models = config.setdefault("models", {})
+        models["mode"] = "merge"
+        providers = models.setdefault("providers", {})
+        providers["custom-192-168-0-101-1234"] = {
+            "baseUrl": "{{ lmstudio_base_url | default(lmstudio_base_url_default) }}",
+            "api": "openai-completions",
+            "apiKey": "{{ lmstudio_api_key | default(lmstudio_api_key_default) }}",
+            "models": [
+                {
+                    "id": "{{ lmstudio_model_id | default(lmstudio_model_id_default) }}",
+                    "name": "{{ lmstudio_model_id | default(lmstudio_model_id_default) }} (Custom Provider)",
+                    "contextWindow": int("{{ lmstudio_context_window | default(lmstudio_context_window_default) }}"),
+                    "maxTokens": int("{{ lmstudio_max_tokens | default(lmstudio_max_tokens_default) }}"),
+                    "input": ["text"],
+                    "cost": {
+                        "input": 0,
+                        "output": 0,
+                        "cacheRead": 0,
+                        "cacheWrite": 0
+                    },
+                    "reasoning": False
+                }
+            ]
+        }
+
+        config_path.write_text(json.dumps(config, indent=2) + "\n")
+        print("updated")
+        PY
+      changed_when: true
+
+    - name: Restart OpenClaw gateway
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - --user
+          - restart
+          - "{{ openclaw_user_service_name }}"
+      changed_when: true
