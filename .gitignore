@@ -1,12 +1,11 @@
-server_list.json
-inventory/servers.private.json
-inventory/ansible_hosts.private.yml
-inventory/*.private.yml
-inventory/remote_gateway.private.yml
-reports/server_probe.json
-reports/server_probe.md
-reports/status_briefing.json
-reports/status_briefing.md
-reports/application_probe.json
-.DS_Store
-__pycache__/
+# Private files now tracked for Gitea HA Lab
+# (these contain server credentials - keep secure)
+
+# server_list.json
+# inventory/servers.private.json
+# inventory/ansible_hosts.private.yml
+# inventory/*.private.yml
+# inventory/remote_gateway.private.yml
+# reports/
+# .DS_Store
+# __pycache__/
