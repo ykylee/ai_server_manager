@@ -1,0 +1,19 @@
+[Unit]
+Description=Periodic GitHub Actions runner token rotation (every 45 min)
+Requires=rotate-actions-runner-tokens.service
+
+[Timer]
+# GitHub registration tokens expire after ~1 hour. 45 minutes gives a
+# 15-minute safety margin (1h - 15m = 45m).  systemd's Persistent=true
+# means a missed run while the host was off (e.g. power outage) is
+# replayed on next boot so we don't sit on stale tokens indefinitely.
+OnCalendar=*:0/45
+Persistent=true
+# Allow a 5-minute jitter window so multiple controllers don't
+# synchronise their gh API bursts. AccuracySec has a 1-second lower
+# bound, so 5m is a pragmatic compromise.
+AccuracySec=5m
+Unit=rotate-actions-runner-tokens.service
+
+[Install]
+WantedBy=timers.target

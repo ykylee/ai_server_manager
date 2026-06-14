@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.homelab.runner-token-rotation</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/opt/homebrew/bin/ansible-playbook</string>
+        <string>-i</string>
+        <string>{{ repo_root }}/inventory/ansible_hosts.private.yml</string>
+        <string>{{ repo_root }}/playbooks/recurring/rotate_actions_runner_tokens.yml</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>{{ repo_root }}</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>ANSIBLE_HOST_KEY_CHECKING</key>
+        <string>False</string>
+        <key>GH_CONFIG_DIR</key>
+        <string>{{ lookup('env', 'HOME') }}/.config/gh</string>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+    </dict>
+    <key>StartInterval</key>
+    <integer>2700</integer>
+    <key>RunAtLoad</key>
+    <true/>
+    <!--
+      StartInterval=2700 seconds (45 min) matches the systemd timer's
+      OnCalendar=*:0/45 cadence.  RunAtLoad=true replays immediately
+      on next boot so a sleep/wake cycle on the laptop never strands
+      the cluster on stale tokens for more than 45 minutes.
+
+      launchd fires the plist as the current user, so ~/.config/gh
+      (the gh CLI config dir) is found without XDG_CONFIG_HOME
+      override.  mavis-daemon's XDG_CONFIG_HOME=/Users/yklee/.mavis/
+      agents/mavis would otherwise hide the real gh credentials; the
+      explicit GH_CONFIG_DIR path above bypasses that.
+    -->
+    <key>StandardOutPath</key>
+    <string>{{ lookup('env', 'HOME') }}/Library/Logs/homelab-runner-rotation.log</string>
+    <key>StandardErrorPath</key>
+    <string>{{ lookup('env', 'HOME') }}/Library/Logs/homelab-runner-rotation.log</string>
+</dict>
+</plist>

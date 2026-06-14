@@ -1,0 +1,87 @@
+---
+# Install the periodic GitHub Actions runner token rotation timer on
+# the macOS controller.
+#
+# The plist triggers `rotate-actions-runner-tokens` every 45 minutes
+# via launchd, which in turn calls
+# playbooks/recurring/rotate_actions_runner_tokens.yml. Running the
+# play via launchd (instead of cron + a shell script) gives us:
+#
+#   * RunAtLoad=true replays immediately on next boot, so a
+#     sleep/wake cycle on the laptop never strands the cluster on
+#     stale tokens for more than 45 minutes.
+#   * `~/Library/Logs/homelab-runner-rotation.log` captures every
+#     invocation, with stdout/stderr attached, so a failed rotation
+#     is one `tail -F` away rather than hunting cron mail.
+#   * `launchctl list | grep homelab-runner-rotation` answers
+#     "is the rotation actually running?" in one command.
+#
+# Why macOS instead of the Pi cluster (dacpi)?
+#   * `gh` is not installed on any of the Pis (apt package is
+#     2.x, lagging behind macOS brew). Installing it on a Pi
+#     would add a new binary to the cluster's attack surface
+#     and a token-rotation dependency on a single host.
+#   * The mavis-daemon sets XDG_CONFIG_HOME=/Users/yklee/.mavis/
+#     agents/mavis, which `gh` on a Pi wouldn't know about. The
+#     macOS user session already has `gh` authenticated against
+#     github.com with `repo`+`workflow` scopes.
+#   * RunAtLoad replays a missed run after a power outage, which
+#     is the original failure mode that surfaced the
+#     token-rotation gap (see fix commit 2a29be1, 2026-06-14).
+#
+# Idempotent: re-running refreshes the plist, unloads the old one,
+# and reloads the new one. Safe to re-run after the rotation
+# playbook is updated.
+#
+# Target: localhost (the macOS Mavis session that runs this
+# ansible-playbook). The Pi runners themselves (dacpi/deskpi5/6
+# etc.) receive env updates over SSH from the play, not their own
+# timers.
+
+- name: Install periodic GitHub Actions runner token rotation timer
+  hosts: localhost
+  connection: local
+  become: false
+  gather_facts: true
+  vars:
+    plist_label: com.homelab.runner-token-rotation
+    repo_root: /Users/yklee/repos/server_manager
+    launch_agents_dir: "{{ lookup('env', 'HOME') }}/Library/LaunchAgents"
+  tasks:
+    - name: Ensure LaunchAgents directory exists
+      ansible.builtin.file:
+        path: "{{ launch_agents_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Install launchd plist
+      ansible.builtin.template:
+        src: rotate-actions-runner-tokens.plist.j2
+        dest: "{{ launch_agents_dir }}/{{ plist_label }}.plist"
+        owner: "{{ ansible_user_id }}"
+        group: staff
+        mode: "0644"
+
+    - name: Unload existing plist (if loaded) so reload picks up changes
+      ansible.builtin.command: launchctl unload "{{ launch_agents_dir }}/{{ plist_label }}.plist"
+      register: unload_result
+      changed_when: unload_result.rc == 0
+      failed_when:
+        - unload_result.rc != 0
+        - "'Could not find specified service' not in unload_result.stderr"
+      # `launchctl unload` returns non-zero with "Could not find
+      # specified service" on first install; that's expected, treat
+      # it as ok. Any other non-zero is a real failure.
+
+    - name: Load plist into launchd
+      ansible.builtin.command: launchctl load "{{ launch_agents_dir }}/{{ plist_label }}.plist"
+      changed_when: true
+
+    - name: Show launchd state for confirmation
+      ansible.builtin.command: launchctl list "{{ plist_label }}"
+      register: plist_state
+      changed_when: false
+
+    - name: Print plist state
+      ansible.builtin.debug:
+        var: plist_state.stdout_lines

@@ -1,0 +1,182 @@
+---
+# Smoke tests for the GitHub Actions runner token rotation pipeline.
+#
+# Run after a manual `ansible-playbook
+# playbooks/recurring/rotate_actions_runner_tokens.yml` to confirm the
+# rotation actually took effect end-to-end:
+#
+#   1. gh CLI is authenticated and can mint a token
+#   2. env files on the cluster were rewritten (mtime newer than
+#      rotation_window_minutes ago)
+#   3. systemd unit `actions-runner@<host>...` is active
+#   4. GitHub API shows the runner as `online` (not `offline`)
+#   5. `_work/.runner` file persists on each target host (i.e. the
+#      runner did not need a fresh token mid-rotation)
+#
+# This file is meant to be read as a checklist during a manual
+# verification pass; it is also ansible-playbook runnable as a
+# self-contained audit. Each task is idempotent and safe to re-run.
+
+- name: Smoke test 1/5 — gh CLI can mint a fresh registration token
+  hosts: localhost
+  connection: local
+  become: false
+  gather_facts: false
+  vars:
+    github_repo_owner: ykylee
+    rotation_repos:
+      - Devhub_example
+      - standard_ai_workflow
+    gh_config_dir: "{{ lookup('env', 'HOME') }}/.config/gh"
+  tasks:
+    - name: gh api returns a non-empty token
+      ansible.builtin.command:
+        cmd: >-
+          gh api
+          -X POST
+          repos/{{ github_repo_owner }}/{{ item }}/actions/runners/registration-token
+          --jq .token
+      register: smoke_tokens
+      changed_when: false
+      loop: "{{ rotation_repos }}"
+      loop_control:
+        label: "{{ item }}"
+      environment:
+        GH_CONFIG_DIR: "{{ gh_config_dir }}"
+
+    - name: Assert smoke_tokens came back non-empty
+      ansible.builtin.assert:
+        that:
+          - item.stdout | length > 0
+        success_msg: "{{ item.item }}: token minted (length={{ item.stdout | length }})"
+        fail_msg: "{{ item.item }}: token is empty (gh auth broken?)"
+      loop: "{{ smoke_tokens.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+- name: Smoke test 2/5 + 3/5 — env mtime recent, systemd unit active
+  hosts: dacpi,deskpi5,deskpi6
+  become: true
+  gather_facts: true
+  vars:
+    rotation_repos:
+      - Devhub_example
+      - standard_ai_workflow
+    env_file_dir: /etc/actions-runner
+    rotation_window_minutes: 40
+  tasks:
+    - name: Check env file mtime
+      ansible.builtin.stat:
+        path: "{{ env_file_dir }}/{{ inventory_hostname }}{% if item.1 == 'standard_ai_workflow' %}-standard_ai_workflow{% endif %}.env"
+      register: env_mtime
+      loop: "{{ [inventory_hostname] | product(rotation_repos) | list }}"
+      loop_control:
+        label: "{{ item.0 }} -> {{ item.1 }}"
+
+    - name: Assert env mtime is recent
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+          - item.stat.mtime is not none
+          - ((ansible_date_time.epoch | int) - (item.stat.mtime | int)) < (rotation_window_minutes * 60)
+        success_msg: "{{ inventory_hostname }} -> {{ item.item.1 }}: env recent"
+        fail_msg: "{{ inventory_hostname }} -> {{ item.item.1 }}: env stale"
+      loop: "{{ env_mtime.results }}"
+      loop_control:
+        label: "{{ item.item.0 }} -> {{ item.item.1 }}"
+
+    - name: Check systemd unit is active
+      ansible.builtin.systemd:
+        name: "actions-runner@{{ inventory_hostname }}{% if item.1 == 'standard_ai_workflow' %}-standard_ai_workflow{% endif %}.service"
+      register: unit_state
+      loop: "{{ [inventory_hostname] | product(rotation_repos) | list }}"
+      loop_control:
+        label: "{{ item.0 }} -> {{ item.1 }}"
+
+    - name: Assert systemd unit active
+      ansible.builtin.assert:
+        that:
+          - item.status.ActiveState == 'active'
+        success_msg: "{{ inventory_hostname }} -> {{ item.item.1 }}: unit active"
+        fail_msg: "{{ inventory_hostname }} -> {{ item.item.1 }}: unit not active ({{ item.status.ActiveState }})"
+      loop: "{{ unit_state.results }}"
+      loop_control:
+        label: "{{ item.item.0 }} -> {{ item.item.1 }}"
+
+- name: Smoke test 4/5 + 5/5 — GitHub API online + .runner persists
+  hosts: localhost
+  connection: local
+  become: false
+  gather_facts: false
+  vars:
+    github_repo_owner: ykylee
+    rotation_repos:
+      - Devhub_example
+      - standard_ai_workflow
+    rotation_target_hosts:
+      - dacpi
+      - deskpi5
+      - deskpi6
+    gh_config_dir: "{{ lookup('env', 'HOME') }}/.config/gh"
+  tasks:
+    - name: gh api returns online status for each (repo, runner) pair
+      ansible.builtin.command:
+        cmd: >-
+          gh api
+          repos/{{ github_repo_owner }}/{{ item.0 }}/actions/runners
+          --jq '.runners[] | select(.name == "{{ item.1 }}{% if item.0 == "standard_ai_workflow" %}-standard_ai_workflow{% endif %}") | .status'
+      register: smoke_online
+      changed_when: false
+      loop: "{{ rotation_repos | product(rotation_target_hosts) | list }}"
+      loop_control:
+        label: "{{ item.0 }} -> {{ item.1 }}"
+      environment:
+        GH_CONFIG_DIR: "{{ gh_config_dir }}"
+
+    - name: Assert runner online
+      ansible.builtin.assert:
+        that:
+          - item.stdout == 'online'
+        success_msg: "{{ item.item.0 }} -> {{ item.item.1 }}: online"
+        fail_msg: "{{ item.item.0 }} -> {{ item.item.1 }}: NOT online"
+      loop: "{{ smoke_online.results }}"
+      loop_control:
+        label: "{{ item.item.0 }} -> {{ item.item.1 }}"
+
+- name: Smoke test 5/5 (cont.) — /home/runner/.runner persists
+  hosts: dacpi,deskpi5,deskpi6
+  become: true
+  gather_facts: false
+  vars:
+    rotation_repos:
+      - Devhub_example
+      - standard_ai_workflow
+  tasks:
+    - name: Assert .runner file persists in the actions-runner container
+      ansible.builtin.command:
+        cmd: >-
+          docker exec
+          actions-runner-{{ inventory_hostname }}{% if item.1 == 'standard_ai_workflow' %}-standard_ai_workflow{% endif %}
+          test -f /home/runner/.runner
+      register: runner_file
+      changed_when: false
+      loop: "{{ [inventory_hostname] | product(rotation_repos) | list }}"
+      loop_control:
+        label: "{{ item.0 }} -> {{ item.1 }}"
+
+    - name: Show .runner persistence
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} -> {{ item.item.1 }}: .runner {{ 'present' if item.rc == 0 else 'MISSING' }}"
+      loop: "{{ runner_file.results }}"
+      loop_control:
+        label: "{{ item.item.0 }} -> {{ item.item.1 }}"
+
+    - name: Assert .runner file exists in container
+      ansible.builtin.assert:
+        that:
+          - item.rc == 0
+        success_msg: "{{ inventory_hostname }} -> {{ item.item.1 }}: .runner present"
+        fail_msg: "{{ inventory_hostname }} -> {{ item.item.1 }}: .runner MISSING — runner will need a fresh token on next start"
+      loop: "{{ runner_file.results }}"
+      loop_control:
+        label: "{{ item.item.0 }} -> {{ item.item.1 }}"

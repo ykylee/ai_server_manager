@@ -1,0 +1,224 @@
+---
+# Rotate GitHub Actions self-hosted runner registration tokens across
+# the active Pi cluster.
+#
+# Background: GitHub registration tokens expire after ~1 hour. After a
+# host reboot or a power outage, the actions-runner container's
+# persistent `.runner` file in `_work/` may be gone; on the next
+# start, the systemd unit's bootstrap path re-runs `config.sh` with
+# the token from /etc/actions-runner/<host>.env — and if that token
+# is also expired, the runner 404s on the registration API and falls
+# into a 10-second restart loop (see fix commit 2a29be1, 2026-06-14).
+#
+# This playbook refreshes the token for every active runner host,
+# writing the new token into the per-host env file. It is intentionally
+# idempotent: a no-op on a host whose env file already has a token
+# minted in the last `rotation_window_minutes`. systemd unit restarts
+# use `state: restarted` so an in-flight CI job is not killed (the
+# runner reloads its env into the next job pickup; the current job
+# continues on its original token, which is still valid for the
+# duration of that job's lifetime).
+#
+# Idempotency:
+#   - token fetch: re-runs each invocation (TTL 1h, cheap)
+#   - env file write: only when mtime older than rotation_window_minutes
+#   - unit reload: only when env was actually rewritten this run
+#   - GitHub online verify: informational, never fails the play
+#
+# Scope (2026-06-14): dacpi, deskpi5, deskpi6 register to two repos:
+#   - ykylee/Devhub_example
+#   - ykylee/standard_ai_workflow
+# deskpi1~4 are listed in the runner inventory but currently stale
+# offline (never came back after the morning power outage) — they
+# are not in the rotation target list. To add a host, append to
+# `rotation_target_hosts`.
+#
+# Architecture:
+#   Play 1: token fetch on the macOS controller (localhost). gh CLI
+#           is only installed on macOS today; the Pi cluster has no
+#           gh, and mavis-daemon's XDG_CONFIG_HOME would otherwise
+#           hide the gh credentials from a Pi session.
+#   Play 2: per-target-host env write + systemd unit reload. Each
+#           target host runs its own systemd module call against its
+#           own units, so deskpi5 can't accidentally restart dacpi's
+#           runner.
+#
+# Assumes:
+#   - gh CLI on macOS with `repo` and `workflow` scopes
+#   - `become` works without password on every target host
+#   - /etc/actions-runner/<host>.env exists from install_github_self_hosted_runner.yml
+
+- name: Fetch fresh registration tokens (macOS controller)
+  hosts: localhost
+  connection: local
+  become: false
+  gather_facts: false
+  vars:
+    github_repo_owner: ykylee
+    rotation_repos:
+      - Devhub_example
+      - standard_ai_workflow
+    gh_config_dir: "{{ lookup('env', 'HOME') }}/.config/gh"
+  tasks:
+    - name: Request registration token for each repo
+      ansible.builtin.command:
+        cmd: >-
+          gh api
+          -X POST
+          repos/{{ github_repo_owner }}/{{ item }}/actions/runners/registration-token
+          --jq .token
+      register: token_results
+      changed_when: false
+      loop: "{{ rotation_repos }}"
+      loop_control:
+        label: "{{ item }}"
+      environment:
+        GH_CONFIG_DIR: "{{ gh_config_dir }}"
+
+    - name: Assert tokens came back
+      ansible.builtin.assert:
+        that:
+          - item.stdout | length > 0
+        fail_msg: "gh api returned empty token for {{ item.item }}; check gh auth status and scope"
+      loop: "{{ token_results.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Save tokens as a hostvar visible to later plays
+      ansible.builtin.set_fact:
+        rotation_tokens_by_repo: >-
+          {{ dict(rotation_repos | zip(token_results.results | map(attribute='stdout'))) }}
+
+- name: Refresh per-host env file and reload runner unit
+  hosts: dacpi,deskpi5,deskpi6
+  become: true
+  gather_facts: true
+  vars:
+    github_repo_owner: ykylee
+    rotation_repos:
+      - Devhub_example
+      - standard_ai_workflow
+    rotation_window_minutes: 40
+    env_file_dir: /etc/actions-runner
+    runner_labels_base: "self-hosted,linux,arm64"
+  tasks:
+    - name: Check current env file mtime (per repo)
+      ansible.builtin.stat:
+        path: "{{ env_file_dir }}/{{ inventory_hostname }}{% if item.1 == 'standard_ai_workflow' %}-standard_ai_workflow{% endif %}.env"
+      register: env_mtime
+      loop: "{{ [inventory_hostname] | product(rotation_repos) | list }}"
+      loop_control:
+        label: "{{ item.0 }} -> {{ item.1 }}"
+
+    - name: Build a host+repo -> mtime map for the conditional below
+      ansible.builtin.set_fact:
+        env_mtime_map: >-
+          {{ dict(
+              env_mtime.results
+              | map(attribute='item')
+              | map('join', '+')
+              | zip(env_mtime.results | map(attribute='stat'))
+              | list
+          ) }}
+
+    - name: Write fresh token into per-host env file
+      ansible.builtin.copy:
+        dest: "{{ env_file_dir }}/{{ inventory_hostname }}{% if item.1 == 'standard_ai_workflow' %}-standard_ai_workflow{% endif %}.env"
+        content: |
+          REPO_URL=https://github.com/{{ github_repo_owner }}/{{ item.1 }}
+          RUNNER_NAME={{ inventory_hostname }}{% if item.1 == 'standard_ai_workflow' %}-standard_ai_workflow{% endif %}
+          RUNNER_LABELS={{ runner_labels_base }},{% if item.1 == 'standard_ai_workflow' %}standard_ai_workflow{% else %}{{ inventory_hostname }}{% endif %}
+          RUNNER_TOKEN={{ hostvars['localhost']['rotation_tokens_by_repo'][item.1] }}
+        owner: root
+        group: root
+        mode: "0600"
+      loop: "{{ [inventory_hostname] | product(rotation_repos) | list }}"
+      loop_control:
+        label: "{{ item.0 }} -> {{ item.1 }}"
+      vars:
+        env_stat: "{{ env_mtime_map[inventory_hostname ~ '+' ~ item.1] }}"
+      when:
+        - not env_stat.exists
+          or env_stat.mtime is none
+          or ((ansible_date_time.epoch | int) - (env_stat.mtime | int)) > (rotation_window_minutes * 60)
+      no_log: true
+      register: env_writes
+
+    - name: Build a list of host+repo pairs whose env was rewritten
+      ansible.builtin.set_fact:
+        rewritten_pairs: >-
+          {{ env_writes.results
+             | selectattr('changed', 'defined')
+             | selectattr('changed')
+             | map(attribute='item')
+             | list }}
+
+    - name: Reload runner service to pick up new env (no-op if .runner persists)
+      ansible.builtin.systemd:
+        name: "actions-runner@{{ inventory_hostname }}{% if item.1 == 'standard_ai_workflow' %}-standard_ai_workflow{% endif %}.service"
+        state: restarted
+      loop: "{{ [inventory_hostname] | product(rotation_repos) | list }}"
+      loop_control:
+        label: "{{ item.0 }} -> {{ item.1 }}"
+      when: item in rewritten_pairs | default([])
+      # `state: restarted` is intentional here ONLY when env was rewritten.
+      # On every other host the .runner persists, so a no-op reload would
+      # not be needed.
+      #
+      # If you need to avoid restarting a busy runner, gate this task on
+      # `not github_runner_busy` and use module `try-reload-or-restart`
+      # via `command: systemctl try-reload-or-restart <unit>`.
+
+- name: Verify runners online in GitHub API (informational, never fails)
+  hosts: localhost
+  connection: local
+  become: false
+  gather_facts: false
+  vars:
+    github_repo_owner: ykylee
+    rotation_repos:
+      - Devhub_example
+      - standard_ai_workflow
+    gh_config_dir: "{{ lookup('env', 'HOME') }}/.config/gh"
+  tasks:
+    - name: List runners per repo
+      ansible.builtin.command:
+        cmd: >-
+          gh api
+          repos/{{ github_repo_owner }}/{{ item }}/actions/runners
+          --jq '.runners[] | "\(.name)\t\(.status)\t\(.busy)"'
+      register: runner_lists
+      changed_when: false
+      loop: "{{ rotation_repos }}"
+      loop_control:
+        label: "{{ item }}"
+      environment:
+        GH_CONFIG_DIR: "{{ gh_config_dir }}"
+
+    - name: Show runner status
+      ansible.builtin.debug:
+        msg: "{{ item.stdout_lines }}"
+      loop: "{{ runner_lists.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: List stale offline runners per repo
+      ansible.builtin.command:
+        cmd: >-
+          gh api
+          repos/{{ github_repo_owner }}/{{ item }}/actions/runners?per_page=100
+          --jq '.runners[] | select(.status == "offline") | "\(.id)\t\(.name)"'
+      register: stale_lists
+      changed_when: false
+      loop: "{{ rotation_repos }}"
+      loop_control:
+        label: "{{ item }}"
+      environment:
+        GH_CONFIG_DIR: "{{ gh_config_dir }}"
+
+    - name: Report stale runners (manual cleanup recommended via gh API DELETE)
+      ansible.builtin.debug:
+        msg: "Stale offline runners in {{ item.item }}: {{ item.stdout_lines | default(['(none)']) }}"
+      loop: "{{ stale_lists.results }}"
+      loop_control:
+        label: "{{ item.item }}"

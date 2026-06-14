@@ -1,0 +1,23 @@
+[Unit]
+Description=Periodic GitHub Actions runner token rotation
+Documentation=file:///Users/yklee/repos/server_manager/docs/runner_rotation.md
+# Note: this unit is installed for reference; the real activation
+# happens on the macOS controller via a launchd plist (see
+# templates/rotate-actions-runner-tokens.plist.j2). systemd on the
+# Pi cluster has no `gh` installed and the mavis daemon's
+# XDG_CONFIG_HOME is not propagated to root@pi sessions, so we keep
+# token fetch + ansible-playbook orchestration on the macOS host.
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User={{ ansible_user_id }}
+WorkingDirectory={{ repo_root }}
+Environment=ANSIBLE_HOST_KEY_CHECKING=False
+Environment=GH_CONFIG_DIR={{ lookup('env', 'HOME') }}/.config/gh
+Environment=PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/opt/homebrew/bin/ansible-playbook \
+  -i inventory/ansible_hosts.private.yml \
+  playbooks/recurring/rotate_actions_runner_tokens.yml
+SuccessExitStatus=0

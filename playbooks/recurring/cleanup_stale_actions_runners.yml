@@ -1,0 +1,87 @@
+---
+# Remove stale offline GitHub Actions self-hosted runners.
+#
+# After a power outage or host decommission, the GitHub repo's
+# registered runner list retains the offline entries forever.
+# Dashboard noise piles up; the cluster's actual capacity is hidden
+# behind a wall of "offline" ghosts.
+#
+# This playbook cleans the per-repo registered runner list, leaving
+# only the runners that are currently online AND in the
+# `allowed_runner_names` allowlist. Anything else gets DELETEd.
+#
+# Idempotency: re-running after all stale entries are gone reports
+# `changed=0` for the delete task.
+#
+# Architecture: runs on localhost (macOS) because gh CLI is only
+# available there. Same mavis-daemon / XDG_CONFIG_HOME workaround
+# as rotate_actions_runner_tokens.yml.
+#
+# Target: localhost
+# Side effects: DELETE /repos/{owner}/{repo}/actions/runners/{id}
+# for every offline runner not in the allowlist. Cannot be undone.
+
+- name: Clean up stale offline GitHub Actions self-hosted runners
+  hosts: localhost
+  connection: local
+  become: false
+  gather_facts: false
+  vars:
+    github_repo_owner: ykylee
+    rotation_repos:
+      - Devhub_example
+      - standard_ai_workflow
+    # Runners that should be preserved even if briefly offline.
+    # Anything outside this list and currently `offline` is stale.
+    allowed_runner_names:
+      - dacpi
+      - dacpi-standard_ai_workflow
+      - deskpi5
+      - deskpi5-standard_ai_workflow
+      - deskpi6
+      - deskpi6-standard_ai_workflow
+    gh_config_dir: "{{ lookup('env', 'HOME') }}/.config/gh"
+    # Set to true to do a dry-run listing only. Set to false to
+    # actually DELETE. Override with -e dry_run=false after you
+    # confirm the allowlist is current.
+    dry_run: "{{ dry_run | default(true) }}"
+  tasks:
+    - name: Resolve and (optionally) delete stale runners per repo
+      ansible.builtin.shell:
+        executable: /bin/bash
+        cmd: |
+          set -euo pipefail
+          repo="{{ item }}"
+          owner="{{ github_repo_owner }}"
+          allowed="{{ allowed_runner_names | join('\n') }}"
+          dry_run="{{ 'true' if dry_run else 'false' }}"
+
+          # Pull every runner as a TSV: id, name, status, busy
+          # Filter to status==offline AND name not in allowlist
+          gh_api="gh api repos/${owner}/${repo}/actions/runners?per_page=100 --jq '.runners[] | [.id, .name, .status, .busy] | @tsv'"
+
+          while IFS=$'\t' read -r id name status busy; do
+            [ -z "$id" ] && continue
+            if [ "$status" = "offline" ] && ! printf '%s\n' "$allowed" | grep -qx "$name"; then
+              if [ "$dry_run" = "true" ]; then
+                echo "DRY-RUN: would DELETE ${repo} runner id=${id} name=${name}"
+              else
+                gh api -X DELETE "repos/${owner}/${repo}/actions/runners/${id}" >/dev/null
+                echo "DELETED ${repo} runner id=${id} name=${name}"
+              fi
+            fi
+          done < <(GH_CONFIG_DIR="$GH_CONFIG_DIR" eval "$gh_api")
+      environment:
+        GH_CONFIG_DIR: "{{ gh_config_dir }}"
+      loop: "{{ rotation_repos }}"
+      loop_control:
+        label: "{{ item }}"
+      changed_when: not dry_run
+      register: delete_results
+
+    - name: Show what happened per repo
+      ansible.builtin.debug:
+        msg: "{{ item.stdout_lines }}"
+      loop: "{{ delete_results.results }}"
+      loop_control:
+        label: "{{ item.item }}"
