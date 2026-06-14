@@ -1,0 +1,6 @@
+coder_target: yklee-6600H
+coder_sudo_rs_mode: true
+coder_listen_port: 7080
+coder_tailscale_https_port: 443
+coder_data_dir: /var/lib/coder
+coder_workspace_root: /srv/coder-workspaces

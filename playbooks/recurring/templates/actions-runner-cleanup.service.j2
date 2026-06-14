@@ -1,0 +1,29 @@
+[Unit]
+Description=Cleanup old GitHub Actions self-hosted runner job workspaces
+Documentation=https://docs.github.com/en/actions/hosting-your-own-runners/managing-self-hosted-runners/about-self-hosted-runners#self-hosted-runner-cleanup
+After=docker.service
+
+[Service]
+Type=oneshot
+# Walk every host's _work directory and prune job workspace trees
+# older than {{ retention_days }} days. Job workspace paths look like
+# /opt/actions-runner/<host>/_work/<job_id>/
+#
+# -mindepth 3 / -maxdepth 3: exactly one level below _work
+# -type d: directories only (skip leftover files)
+# -mtime +N: last modified more than N*24h ago
+#
+# Job results are also archived on the GitHub Actions UI, so dropping
+# the on-host workspace is safe; only rebuilds/caches that some jobs
+# intentionally populate are at risk, and those should be configured
+# via actions/cache@v4 anyway.
+ExecStart=/bin/bash -c '\
+  find /opt/actions-runner \
+       -mindepth 3 -maxdepth 3 \
+       -path "*/_work/*" -type d \
+       -mtime +{{ retention_days }} \
+       -print -exec rm -rf {} + 2>&1 \
+  | /usr/bin/logger -t actions-runner-cleanup'
+
+# Don't keep going if find/rm fails partway through
+SuccessExitStatus=0 1

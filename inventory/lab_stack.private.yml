@@ -8,6 +8,9 @@ postgresql_allowed_subnet: "192.168.0.0/24"
 postgresql_gitea_db_name: "gitea"
 postgresql_gitea_db_user: "gitea"
 postgresql_gitea_db_password: "LxEIFnGW4hWTtfgDbW17zw"
+postgresql_devhub_db_name: "devhub"
+postgresql_devhub_db_user: "devhub"
+postgresql_devhub_db_password: "devhub"
 
 # Redis
 redis_bind_address: "0.0.0.0"
@@ -15,10 +18,10 @@ redis_allowed_subnet: "192.168.0.0/24"
 redis_requirepass: "LLJBWfTNxSTklHrLfOjhOA"
 
 # Gitea (with context path)
-gitea_domain: "gitea.home.arpa"
-gitea_root_url: "http://192.168.0.86/gitea"
+gitea_domain: "homelab.ddn777.synology.me"
+gitea_root_url: "http://homelab.ddn777.synology.me/gitea"
 gitea_root_path: "/gitea"
-gitea_ssh_domain: "gitea.home.arpa"
+gitea_ssh_domain: "homelab.ddn777.synology.me"
 gitea_http_port: 3000
 gitea_ssh_port: 2222
 gitea_shared_path: "/srv/gitea/shared"

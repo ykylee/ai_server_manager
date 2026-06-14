@@ -1,0 +1,305 @@
+{
+  "generated_at": "2026-05-02T13:13:17.938110+00:00",
+  "inventory": "scratch/debug_inventory.json",
+  "results": [
+    {
+      "name": "dacpi",
+      "role": "",
+      "host": "192.168.0.86",
+      "user": "pi",
+      "reachable": true,
+      "returncode": 0,
+      "stdout": "spawn ssh -tt -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=12 pi@192.168.0.86 sh -lc 'printf %s CnNldCAtZQpIT1NUTkFNRT0iJChob3N0bmFtZSAyPi9kZXYvbnVsbCB8fCB0cnVlKSIKS0VSTkVMPSIkKHVuYW1lIC1yIDI+L2Rldi9udWxsIHx8IHRydWUpIgpBUkNIPSIkKHVuYW1lIC1tIDI+L2Rldi9udWxsIHx8IHRydWUpIgpVUFRJTUU9IiQodXB0aW1lIDI+L2Rldi9udWxsIHx8IHRydWUpIgpPU19QUkVUVFk9IiQoLiAvZXRjL29zLXJlbGVhc2UgMj4vZGV2L251bGwgJiYgcHJpbnRmICclcycgIiR7UFJFVFRZX05BTUU6LX0iIHx8IHRydWUpIgpDUFVfTU9ERUw9IiQoYXdrIC1GOiAnL21vZGVsIG5hbWUvIHtnc3ViKC9eWyBcdF0rLywgIiIsICQyKTsgcHJpbnQgJDI7IGV4aXR9JyAvcHJvYy9jcHVpbmZvIDI+L2Rldi9udWxsIHx8IHRydWUpIgppZiBbIC16ICIkQ1BVX01PREVMIiBdOyB0aGVuCiAgQ1BVX01PREVMPSIkKGF3ayAtRjogJy9IYXJkd2FyZS8ge2dzdWIoL15bIFx0XSsvLCAiIiwgJDIpOyBwcmludCAkMjsgZXhpdH0nIC9wcm9jL2NwdWluZm8gMj4vZGV2L251bGwgfHwgdHJ1ZSkiCmZpCmlmIFsgLXogIiRDUFVfTU9ERUwiIF07IHRoZW4KICBDUFVfTU9ERUw9IiQobHNjcHUgMj4vZGV2L251bGwgfCBhd2sgLUY6ICcvTW9kZWwgbmFtZS8ge2dzdWIoL15bIFx0XSsvLCAiIiwgJDIpOyBwcmludCAkMjsgZXhpdH0nIHx8IHRydWUpIgpmaQppZiBbIC16ICIkQ1BVX01PREVMIiBdICYmIFsgLXIgL3Byb2MvZGV2aWNlLXRyZWUvbW9kZWwgXTsgdGhlbgogIENQVV9NT0RFTD0iJCh0ciAtZCAnXDAwMCcgPC9wcm9jL2RldmljZS10cmVlL21vZGVsIDI+L2Rldi9udWxsIHx8IHRydWUpIgpmaQpDUFVfQ09SRVM9IiQobnByb2MgMj4vZGV2L251bGwgfHwgZ2V0Y29uZiBfTlBST0NFU1NPUlNfT05MTiAyPi9kZXYvbnVsbCB8fCB0cnVlKSIKTUVNX0tCPSIkKGF3ayAnL01lbVRvdGFsLyB7cHJpbnQgJDI7IGV4aXR9JyAvcHJvYy9tZW1pbmZvIDI+L2Rldi9udWxsIHx8IHRydWUpIgpESVNLX1JPT1Q9IiQocHl0aG9uMyAtIDw8J1BZJwppbXBvcnQgc3VicHJvY2VzcwoKZGVmIHJlYWRfZGYocGF0aDogc3RyKSAtPiBkaWN0W3N0ciwgc3RyXSB8IE5vbmU6CiAgICByZXN1bHQgPSBzdWJwcm9jZXNzLnJ1bigKICAgICAgICBbImRmIiwgIi1oUCIsIHBhdGhdLAogICAgICAgIGNhcHR1cmVfb3V0cHV0PVRydWUsCiAgICAgICAgdGV4dD1UcnVlLAogICAgKQogICAgaWYgcmVzdWx0LnJldHVybmNvZGUgIT0gMDoKICAgICAgICByZXR1cm4gTm9uZQogICAgbGluZXMgPSBbbGluZSBmb3IgbGluZSBpbiByZXN1bHQuc3Rkb3V0LnNwbGl0bGluZXMoKSBpZiBsaW5lLnN0cmlwKCldCiAgICBpZiBsZW4obGluZXMpIDwgMjoKICAgICAgICByZXR1cm4gTm9uZQogICAgcGFydHMgPSBsaW5lc1sxXS5zcGxpdCgpCiAgICBpZiBsZW4ocGFydHMpIDwgNjoKICAgICAgICByZXR1cm4gTm9uZQogICAgcmV0dXJuIHsKICAgICAgICAiZmlsZXN5c3RlbSI6IHBhcnRzWzBdLAogICAgICAgICJ0b3RhbCI6IHBhcnRzWzFdLAogICAgICAgICJ1c2VkIjogcGFydHNbMl0sCiAgICAgICAgImZyZWUiOiBwYXJ0c1szXSwKICAgICAgICAicGVyY2VudCI6IHBhcnRzWzRdLAogICAgICAgICJtb3VudHBvaW50IjogcGFydHNbNV0sCiAgICB9CgpkZWYgdG9fYnl0ZXMoc2l6ZTogc3RyKSAtPiBmbG9hdDoKICAgIHN1ZmZpeGVzID0gewogICAgICAgICJLIjogMTAyNCwKICAgICAgICAiTSI6IDEwMjQqKjIsCiAgICAgICAgIkciOiAxMDI0KiozLAogICAgICAgICJUIjogMTAyNCoqNCwKICAgICAgICAiUCI6IDEwMjQqKjUsCiAgICB9CiAgICB2YWx1ZSA9IHNpemUuc3RyaXAoKQogICAgaWYgbm90IHZhbHVlOgogICAgICAgIHJldHVybiAwCiAgICBpZiB2YWx1ZVstMV0uaXNkaWdpdCgpOgogICAgICAgIHRyeToKICAgICAgICAgICAgcmV0dXJuIGZsb2F0KHZhbHVlKQogICAgICAgIGV4Y2VwdCBWYWx1ZUVycm9yOgogICAgICAgICAgICByZXR1cm4gMAogICAgdHJ5OgogICAgICAgIHJldHVybiBmbG9hdCh2YWx1ZVs6LTFdKSAqIHN1ZmZpeGVzLmdldCh2YWx1ZVstMV0udXBwZXIoKSwgMSkKICAgIGV4Y2VwdCBWYWx1ZUVycm9yOgogICAgICAgIHJldHVybiAwCgpjYW5kaWRhdGVzID0gW2VudHJ5IGZvciBlbnRyeSBpbiBbcmVhZF9kZigiLyIpLCByZWFkX2RmKCIvc3lzcm9vdCIpLCByZWFkX2RmKCIvdmFyIildIGlmIGVudHJ5XQpjaG9zZW4gPSBjYW5kaWRhdGVzWzBdIGlmIGNhbmRpZGF0ZXMgZWxzZSBOb25lCmZvciBjYW5kaWRhdGUgaW4gY2FuZGlkYXRlczoKICAgIGlmIGNob3NlbiBpcyBOb25lOgogICAgICAgIGNob3NlbiA9IGNhbmRpZGF0ZQogICAgICAgIGNvbnRpbnVlCiAgICBjaG9zZW5fc2l6ZSA9IHRvX2J5dGVzKGNob3NlblsidG90YWwiXSkKICAgIGNhbmRpZGF0ZV9zaXplID0gdG9fYnl0ZXMoY2FuZGlkYXRlWyJ0b3RhbCJdKQogICAgIyBPbiBvc3RyZWUvaW1tdXRhYmxlIHN5c3RlbXMsICIvIiBtYXkgYmUgYSB0aW55IG92ZXJsYXkgd2hpbGUgL3N5c3Jvb3Qgb3IgL3ZhciByZWZsZWN0cyByZWFsIHN0b3JhZ2UuCiAgICBpZiBjYW5kaWRhdGVfc2l6ZSA+IGNob3Nlbl9zaXplOgogICAgICAgIGNob3NlbiA9IGNhbmRpZGF0ZQoKaWYgY2hvc2VuOgogICAgcHJpbnQoCiAgICAgICAgZid7Y2hvc2VuWyJ0b3RhbCJdfXx7Y2hvc2VuWyJ1c2VkIl19fHtjaG9zZW5bImZyZWUiXX18e2Nob3NlblsicGVyY2VudCJdfXx7Y2hvc2VuWyJtb3VudHBvaW50Il19JwogICAgKQpQWQopIgpGQUlMRURfU0VSVklDRVM9IiQoc3lzdGVtY3RsIC0tZmFpbGVkIC0tbm8tbGVnZW5kIDI+L2Rldi9udWxsIHwgd2MgLWwgfCB0ciAtZCAnICcgfHwgdHJ1ZSkiCkxPQURBVkc9IiQoY2F0IC9wcm9jL2xvYWRhdmcgMj4vZGV2L251bGwgfCBhd2sgJ3twcmludCAkMSIgIiQyIiAiJDN9JyB8fCB0cnVlKSIKRE1JX1BST0RVQ1RfTkFNRT0iJChjYXQgL3N5cy9kZXZpY2VzL3ZpcnR1YWwvZG1pL2lkL3Byb2R1Y3RfbmFtZSAyPi9kZXYvbnVsbCB8fCB0cnVlKSIKRE1JX1NZU19WRU5ET1I9IiQoY2F0IC9zeXMvZGV2aWNlcy92aXJ0dWFsL2RtaS9pZC9zeXNfdmVuZG9yIDI+L2Rldi9udWxsIHx8IHRydWUpIgpETUlfQk9BUkRfTkFNRT0iJChjYXQgL3N5cy9kZXZpY2VzL3ZpcnR1YWwvZG1pL2lkL2JvYXJkX25hbWUgMj4vZGV2L251bGwgfHwgdHJ1ZSkiCkRUX01PREVMPSIkKHRyIC1kICdcMDAwJyA8L3N5cy9maXJtd2FyZS9kZXZpY2V0cmVlL2Jhc2UvbW9kZWwgMj4vZGV2L251bGwgfHwgdHJ1ZSkiClJFQk9PVF9SRVFVSVJFRD0iZmFsc2UiCmlmIFsgLWYgL3Zhci9ydW4vcmVib290LXJlcXVpcmVkIF0gfHwgWyAtZiAvcnVuL3JlYm9vdC1yZXF1aXJlZCBdOyB0aGVuCiAgUkVCT09UX1JFUVVJUkVEPSJ0cnVlIgpmaQpMU0JMS19KU09OPSIkKGxzYmxrIC1KIC1iIC1vIE5BTUUsS05BTUUsUEtOQU1FLFRZUEUsVFJBTixNT0RFTCxTRVJJQUwsU0laRSxGU1RZUEUsTEFCRUwsTU9VTlRQT0lOVCxVVUlEIDI+L2Rldi9udWxsIHx8IHByaW50ZiAneyJibG9ja2RldmljZXMiOltdfScpIgpNT1VOVFNfSlNPTj0iJChmaW5kbW50IC1KIC1iIC1vIFNPVVJDRSxUQVJHRVQsRlNUWVBFLE9QVElPTlMgMj4vZGV2L251bGwgfHwgcHJpbnRmICd7ImZpbGVzeXN0ZW1zIjpbXX0nKSIKRVhURVJOQUxfU1NEX1VTQUdFPSIkKHB5dGhvbjMgLSA8PCdQWScKaW1wb3J0IGpzb24KaW1wb3J0IHN1YnByb2Nlc3MKCmVudHJpZXMgPSBbXQpyZXN1bHQgPSBzdWJwcm9jZXNzLnJ1bigKICAgIFsiZGYiLCAiLWgiLCAiL3Nydi9leHRlcm5hbF9zc2QiXSwKICAgIGNhcHR1cmVfb3V0cHV0PVRydWUsCiAgICB0ZXh0PVRydWUsCikKaWYgcmVzdWx0LnJldHVybmNvZGUgPT0gMDoKICAgIGxpbmVzID0gW2xpbmUgZm9yIGxpbmUgaW4gcmVzdWx0LnN0ZG91dC5zcGxpdGxpbmVzKCkgaWYgbGluZS5zdHJpcCgpXQogICAgaWYgbGVuKGxpbmVzKSA+PSAyOgogICAgICAgIHBhcnRzID0gbGluZXNbMV0uc3BsaXQoKQogICAgICAgIGlmIGxlbihwYXJ0cykgPj0gNjoKICAgICAgICAgICAgZW50cmllcy5hcHBlbmQoCiAgICAgICAgICAgICAgICB7CiAgICAgICAgICAgICAgICAgICAgImZpbGVzeXN0ZW0iOiBwYXJ0c1swXSwKICAgICAgICAgICAgICAgICAgICAic2l6ZSI6IHBhcnRzWzFdLAogICAgICAgICAgICAgICAgICAgICJ1c2VkIjogcGFydHNbMl0sCiAgICAgICAgICAgICAgICAgICAgImF2YWlsYWJsZSI6IHBhcnRzWzNdLAogICAgICAgICAgICAgICAgICAgICJ1c2VfcGVyY2VudCI6IHBhcnRzWzRdLAogICAgICAgICAgICAgICAgICAgICJtb3VudHBvaW50IjogcGFydHNbNV0sCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICkKcHJpbnQoanNvbi5kdW1wcyhlbnRyaWVzKSkKUFkKKSIKcHJpbnRmICd7JwpwcmludGYgJyJob3N0bmFtZSI6JXMsJyAiJChwcmludGYgJyVzJyAiJEhPU1ROQU1FIiB8IHB5dGhvbjMgLWMgJ2ltcG9ydCBqc29uLHN5czsgcHJpbnQoanNvbi5kdW1wcyhzeXMuc3RkaW4ucmVhZCgpKSknKSIKcHJpbnRmICcib3NfcHJldHR5IjolcywnICIkKHByaW50ZiAnJXMnICIkT1NfUFJFVFRZIiB8IHB5dGhvbjMgLWMgJ2ltcG9ydCBqc29uLHN5czsgcHJpbnQoanNvbi5kdW1wcyhzeXMuc3RkaW4ucmVhZCgpKSknKSIKcHJpbnRmICcia2VybmVsIjolcywnICIkKHByaW50ZiAnJXMnICIkS0VSTkVMIiB8IHB5dGhvbjMgLWMgJ2ltcG9ydCBqc29uLHN5czsgcHJpbnQoanNvbi5kdW1wcyhzeXMuc3RkaW4ucmVhZCgpKSknKSIKcHJpbnRmICciYXJjaCI6JXMsJyAiJChwcmludGYgJyVzJyAiJEFSQ0giIHwgcHl0aG9uMyAtYyAnaW1wb3J0IGpzb24sc3lzOyBwcmludChqc29uLmR1bXBzKHN5cy5zdGRpbi5yZWFkKCkpKScpIgpwcmludGYgJyJ1cHRpbWUiOiVzLCcgIiQocHJpbnRmICclcycgIiRVUFRJTUUiIHwgcHl0aG9uMyAtYyAnaW1wb3J0IGpzb24sc3lzOyBwcmludChqc29uLmR1bXBzKHN5cy5zdGRpbi5yZWFkKCkpKScpIgpwcmludGYgJyJjcHVfbW9kZWwiOiVzLCcgIiQocHJpbnRmICclcycgIiRDUFVfTU9ERUwiIHwgcHl0aG9uMyAtYyAnaW1wb3J0IGpzb24sc3lzOyBwcmludChqc29uLmR1bXBzKHN5cy5zdGRpbi5yZWFkKCkpKScpIgpwcmludGYgJyJjcHVfY29yZXMiOiVzLCcgIiQocHJpbnRmICclcycgIiRDUFVfQ09SRVMiIHwgcHl0aG9uMyAtYyAnaW1wb3J0IGpzb24sc3lzOyBwcmludChqc29uLmR1bXBzKHN5cy5zdGRpbi5yZWFkKCkpKScpIgpwcmludGYgJyJtZW1fdG90YWxfa2IiOiVzLCcgIiQocHJpbnRmICclcycgIiRNRU1fS0IiIHwgcHl0aG9uMyAtYyAnaW1wb3J0IGpzb24sc3lzOyBwcmludChqc29uLmR1bXBzKHN5cy5zdGRpbi5yZWFkKCkpKScpIgpwcmludGYgJyJkaXNrX3Jvb3QiOiVzLCcgIiQocHJpbnRmICclcycgIiRESVNLX1JPT1QiIHwgcHl0aG9uMyAtYyAnaW1wb3J0IGpzb24sc3lzOyBwcmludChqc29uLmR1bXBzKHN5cy5zdGRpbi5yZWFkKCkpKScpIgpwcmludGYgJyJmYWlsZWRfc2VydmljZXMiOiVzLCcgIiQocHJpbnRmICclcycgIiRGQUlMRURfU0VSVklDRVMiIHwgcHl0aG9uMyAtYyAnaW1wb3J0IGpzb24sc3lzOyBwcmludChqc29uLmR1bXBzKHN5cy5zdGRpbi5yZWFkKCkpKScpIgpwcmludGYgJyJsb2FkYXZnIjolcywnICIkKHByaW50ZiAnJXMnICIkTE9BREFWRyIgfCBweXRob24zIC1jICdpbXBvcnQganNvbixzeXM7IHByaW50KGpzb24uZHVtcHMoc3lzLnN0ZGluLnJlYWQoKSkpJykiCnByaW50ZiAnImRtaV9wcm9kdWN0X25hbWUiOiVzLCcgIiQocHJpbnRmICclcycgIiRETUlfUFJPRFVDVF9OQU1FIiB8IHB5dGhvbjMgLWMgJ2ltcG9ydCBqc29uLHN5czsgcHJpbnQoanNvbi5kdW1wcyhzeXMuc3RkaW4ucmVhZCgpKSknKSIKcHJpbnRmICciZG1pX3N5c192ZW5kb3IiOiVzLCcgIiQocHJpbnRmICclcycgIiRETUlfU1lTX1ZFTkRPUiIgfCBweXRob24zIC1jICdpbXBvcnQganNvbixzeXM7IHByaW50KGpzb24uZHVtcHMoc3lzLnN0ZGluLnJlYWQoKSkpJykiCnByaW50ZiAnImRtaV9ib2FyZF9uYW1lIjolcywnICIkKHByaW50ZiAnJXMnICIkRE1JX0JPQVJEX05BTUUiIHwgcHl0aG9uMyAtYyAnaW1wb3J0IGpzb24sc3lzOyBwcmludChqc29uLmR1bXBzKHN5cy5zdGRpbi5yZWFkKCkpKScpIgpwcmludGYgJyJkdF9tb2RlbCI6JXMsJyAiJChwcmludGYgJyVzJyAiJERUX01PREVMIiB8IHB5dGhvbjMgLWMgJ2ltcG9ydCBqc29uLHN5czsgcHJpbnQoanNvbi5kdW1wcyhzeXMuc3RkaW4ucmVhZCgpKSknKSIKcHJpbnRmICcicmVib290X3JlcXVpcmVkIjolcywnICIkUkVCT09UX1JFUVVJUkVEIgpwcmludGYgJyJsc2JsayI6JXMsJyAiJExTQkxLX0pTT04iCnByaW50ZiAnIm1vdW50cyI6JXMsJyAiJE1PVU5UU19KU09OIgpwcmludGYgJyJleHRlcm5hbF9zc2RfdXNhZ2UiOiVzJyAiJEVYVEVSTkFMX1NTRF9VU0FHRSIKcHJpbnRmICd9JwoK | base64 -d | sh'\nWarning: Permanently added '192.168.0.86' (ED25519) to the list of known hosts.\n\n{\"hostname\":\"dacpi\",\"os_pretty\":\"Debian GNU/Linux 13 (trixie)\",\"kernel\":\"6.12.47+rpt-rpi-v8\",\"arch\":\"aarch64\",\"uptime\":\" 22:13:16 up 21 days, 22:58,  4 users,  load average: 0.00, 0.00, 0.00\",\"cpu_model\":\"Cortex-A72\",\"cpu_cores\":\"4\",\"mem_total_kb\":\"8008420\",\"disk_root\":\"59G|8.8G|47G|16%|/\",\"failed_services\":\"0\",\"loadavg\":\"0.00 0.00 0.00\",\"dmi_product_name\":\"\",\"dmi_sys_vendor\":\"\",\"dmi_board_name\":\"\",\"dt_model\":\"Raspberry Pi 4 Model B Rev 1.4\",\"reboot_required\":false,\"lsblk\":{\n   \"blockdevices\": [\n      {\n         \"name\": \"loop0\",\n         \"kname\": \"loop0\",\n         \"pkname\": null,\n         \"type\": \"loop\",\n         \"tran\": null,\n         \"model\": null,\n         \"serial\": null,\n         \"size\": 2147483648,\n         \"fstype\": \"swap\",\n         \"label\": null,\n         \"mountpoint\": null,\n         \"uuid\": null\n      },{\n         \"name\": \"mmcblk0\",\n         \"kname\": \"mmcblk0\",\n         \"pkname\": null,\n         \"type\": \"disk\",\n         \"tran\": \"mmc\",\n         \"model\": null,\n         \"serial\": \"0xe90a5361\",\n         \"size\": 64021856256,\n         \"fstype\": null,\n         \"label\": null,\n         \"mountpoint\": null,\n         \"uuid\": null,\n         \"children\": [\n            {\n               \"name\": \"mmcblk0p1\",\n               \"kname\": \"mmcblk0p1\",\n               \"pkname\": \"mmcblk0\",\n               \"type\": \"part\",\n               \"tran\": \"mmc\",\n               \"model\": null,\n               \"serial\": null,\n               \"size\": 536870912,\n               \"fstype\": \"vfat\",\n               \"label\": \"bootfs\",\n               \"mountpoint\": \"/boot/firmware\",\n               \"uuid\": \"F587-071F\"\n            },{\n               \"name\": \"mmcblk0p2\",\n               \"kname\": \"mmcblk0p2\",\n               \"pkname\": \"mmcblk0\",\n               \"type\": \"part\",\n               \"tran\": \"mmc\",\n               \"model\": null,\n               \"serial\": null,\n               \"size\": 63476596736,\n               \"fstype\": \"ext4\",\n               \"label\": \"rootfs\",\n               \"mountpoint\": \"/\",\n               \"uuid\": \"d6944274-f2f7-4644-96a4-213c3b367f5c\"\n            }\n         ]\n      },{\n         \"name\": \"zram0\",\n         \"kname\": \"zram0\",\n         \"pkname\": null,\n         \"type\": \"disk\",\n         \"tran\": null,\n         \"model\": null,\n         \"serial\": null,\n         \"size\": 2147483648,\n         \"fstype\": \"swap\",\n         \"label\": \"zram0\",\n         \"mountpoint\": \"[SWAP]\",\n         \"uuid\": \"bda87f32-ea31-443d-ac5f-cba030eb3f59\"\n      }\n   ]\n},\"mounts\":{\n   \"filesystems\": [\n      {\n         \"source\": \"/dev/mmcblk0p2\",\n         \"target\": \"/\",\n         \"fstype\": \"ext4\",\n         \"options\": \"rw,noatime\",\n         \"children\": [\n            {\n               \"source\": \"sysfs\",\n               \"target\": \"/sys\",\n               \"fstype\": \"sysfs\",\n               \"options\": \"rw,nosuid,nodev,noexec,relatime\",\n               \"children\": [\n                  {\n                     \"source\": \"securityfs\",\n                     \"target\": \"/sys/kernel/security\",\n                     \"fstype\": \"securityfs\",\n                     \"options\": \"rw,nosuid,nodev,noexec,relatime\"\n                  },{\n                     \"source\": \"cgroup2\",\n                     \"target\": \"/sys/fs/cgroup\",\n                     \"fstype\": \"cgroup2\",\n                     \"options\": \"rw,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot\"\n                  },{\n                     \"source\": \"pstore\",\n                     \"target\": \"/sys/fs/pstore\",\n                     \"fstype\": \"pstore\",\n                     \"options\": \"rw,nosuid,nodev,noexec,relatime\"\n                  },{\n                     \"source\": \"bpf\",\n                     \"target\": \"/sys/fs/bpf\",\n                     \"fstype\": \"bpf\",\n                     \"options\": \"rw,nosuid,nodev,noexec,relatime,mode=700\"\n                  },{\n                     \"source\": \"debugfs\",\n                     \"target\": \"/sys/kernel/debug\",\n                     \"fstype\": \"debugfs\",\n                     \"options\": \"rw,nosuid,nodev,noexec,relatime\",\n                     \"children\": [\n                        {\n                           \"source\": \"tracefs\",\n                           \"target\": \"/sys/kernel/debug/tracing\",\n                           \"fstype\": \"tracefs\",\n                           \"options\": \"rw,nosuid,nodev,noexec,relatime\"\n                        }\n                     ]\n                  },{\n                     \"source\": \"tracefs\",\n                     \"target\": \"/sys/kernel/tracing\",\n                     \"fstype\": \"tracefs\",\n                     \"options\": \"rw,nosuid,nodev,noexec,relatime\"\n                  },{\n                     \"source\": \"configfs\",\n                     \"target\": \"/sys/kernel/config\",\n                     \"fstype\": \"configfs\",\n                     \"options\": \"rw,nosuid,nodev,noexec,relatime\"\n                  },{\n                     \"source\": \"fusectl\",\n                     \"target\": \"/sys/fs/fuse/connections\",\n                     \"fstype\": \"fusectl\",\n                     \"options\": \"rw,nosuid,nodev,noexec,relatime\"\n                  }\n               ]\n            },{\n               \"source\": \"proc\",\n               \"target\": \"/proc\",\n               \"fstype\": \"proc\",\n               \"options\": \"rw,relatime\",\n               \"children\": [\n                  {\n                     \"source\": \"systemd-1\",\n                     \"target\": \"/proc/sys/fs/binfmt_misc\",\n                     \"fstype\": \"autofs\",\n                     \"options\": \"rw,relatime,fd=36,pgrp=1,timeout=0,minproto=5,maxproto=5,direct,pipe_ino=3580\",\n                     \"children\": [\n                        {\n                           \"source\": \"binfmt_misc\",\n                           \"target\": \"/proc/sys/fs/binfmt_misc\",\n                           \"fstype\": \"binfmt_misc\",\n                           \"options\": \"rw,nosuid,nodev,noexec,relatime\"\n                        }\n                     ]\n                  }\n               ]\n            },{\n               \"source\": \"udev\",\n               \"target\": \"/dev\",\n               \"fstype\": \"devtmpfs\",\n               \"options\": \"rw,nosuid,relatime,size=3730064k,nr_inodes=932516,mode=755\",\n               \"children\": [\n                  {\n                     \"source\": \"devpts\",\n                     \"target\": \"/dev/pts\",\n                     \"fstype\": \"devpts\",\n                     \"options\": \"rw,nosuid,noexec,relatime,gid=5,mode=600,ptmxmode=000\"\n                  },{\n                     \"source\": \"tmpfs\",\n                     \"target\": \"/dev/shm\",\n                     \"fstype\": \"tmpfs\",\n                     \"options\": \"rw,nosuid,nodev\"\n                  },{\n                     \"source\": \"mqueue\",\n                     \"target\": \"/dev/mqueue\",\n                     \"fstype\": \"mqueue\",\n                     \"options\": \"rw,nosuid,nodev,noexec,relatime\"\n                  }\n               ]\n            },{\n               \"source\": \"tmpfs\",\n               \"target\": \"/run\",\n               \"fstype\": \"tmpfs\",\n               \"options\": \"rw,nosuid,nodev,noexec,relatime,size=1601684k,mode=755\",\n               \"children\": [\n                  {\n                     \"source\": \"tmpfs\",\n                     \"target\": \"/run/lock\",\n                     \"fstype\": \"tmpfs\",\n                     \"options\": \"rw,nosuid,nodev,noexec,relatime,size=5120k\"\n                  },{\n                     \"source\": \"sunrpc\",\n                     \"target\": \"/run/rpc_pipefs\",\n                     \"fstype\": \"rpc_pipefs\",\n                     \"options\": \"rw,relatime\"\n                  },{\n                     \"source\": \"tmpfs\",\n                     \"target\": \"/run/user/1000\",\n                     \"fstype\": \"tmpfs\",\n                     \"options\": \"rw,nosuid,nodev,relatime,size=800840k,nr_inodes=200210,mode=700,uid=1000,gid=1000\",\n                     \"children\": [\n                        {\n                           \"source\": \"gvfsd-fuse\",\n                           \"target\": \"/run/user/1000/gvfs\",\n                           \"fstype\": \"fuse.gvfsd-fuse\",\n                           \"options\": \"rw,nosuid,nodev,relatime,user_id=1000,group_id=1000\"\n                        },{\n                           \"source\": \"portal\",\n                           \"target\": \"/run/user/1000/doc\",\n                           \"fstype\": \"fuse.portal\",\n                           \"options\": \"rw,nosuid,nodev,relatime,user_id=1000,group_id=1000\"\n                        }\n                     ]\n                  },{\n                     \"source\": \"tmpfs\",\n                     \"target\": \"/run/credentials/getty@tty1.service\",\n                     \"fstype\": \"tmpfs\",\n                     \"options\": \"ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,noswap\"\n                  },{\n                     \"source\": \"tmpfs\",\n                     \"target\": \"/run/credentials/serial-getty@ttyS0.service\",\n                     \"fstype\": \"tmpfs\",\n                     \"options\": \"ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,noswap\"\n                  },{\n                     \"source\": \"tmpfs\",\n                     \"target\": \"/run/credentials/systemd-journald.service\",\n                     \"fstype\": \"tmpfs\",\n                     \"options\": \"ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,noswap\"\n                  }\n               ]\n            },{\n               \"source\": \"tmpfs\",\n               \"target\": \"/tmp\",\n               \"fstype\": \"tmpfs\",\n               \"options\": \"rw,nosuid,nodev,size=4004212k,nr_inodes=1048576\"\n            },{\n               \"source\": \"/dev/mmcblk0p1\",\n               \"target\": \"/boot/firmware\",\n               \"fstype\": \"vfat\",\n               \"options\": \"rw,relatime,fmask=0022,dmask=0022,codepage=437,iocharset=ascii,shortname=mixed,errors=remount-ro\"\n            }\n         ]\n      }\n   ]\n},\"external_ssd_usage\":[]}Connection to 192.168.0.86 closed.",
+      "stderr": "",
+      "specs": {
+        "hostname": "dacpi",
+        "os_pretty": "Debian GNU/Linux 13 (trixie)",
+        "kernel": "6.12.47+rpt-rpi-v8",
+        "arch": "aarch64",
+        "uptime": " 22:13:16 up 21 days, 22:58,  4 users,  load average: 0.00, 0.00, 0.00",
+        "cpu_model": "Cortex-A72",
+        "cpu_cores": "4",
+        "mem_total_kb": "8008420",
+        "disk_root": "59G|8.8G|47G|16%|/",
+        "failed_services": "0",
+        "loadavg": "0.00 0.00 0.00",
+        "dmi_product_name": "",
+        "dmi_sys_vendor": "",
+        "dmi_board_name": "",
+        "dt_model": "Raspberry Pi 4 Model B Rev 1.4",
+        "reboot_required": false,
+        "lsblk": {
+          "blockdevices": [
+            {
+              "name": "loop0",
+              "kname": "loop0",
+              "pkname": null,
+              "type": "loop",
+              "tran": null,
+              "model": null,
+              "serial": null,
+              "size": 2147483648,
+              "fstype": "swap",
+              "label": null,
+              "mountpoint": null,
+              "uuid": null
+            },
+            {
+              "name": "mmcblk0",
+              "kname": "mmcblk0",
+              "pkname": null,
+              "type": "disk",
+              "tran": "mmc",
+              "model": null,
+              "serial": "0xe90a5361",
+              "size": 64021856256,
+              "fstype": null,
+              "label": null,
+              "mountpoint": null,
+              "uuid": null,
+              "children": [
+                {
+                  "name": "mmcblk0p1",
+                  "kname": "mmcblk0p1",
+                  "pkname": "mmcblk0",
+                  "type": "part",
+                  "tran": "mmc",
+                  "model": null,
+                  "serial": null,
+                  "size": 536870912,
+                  "fstype": "vfat",
+                  "label": "bootfs",
+                  "mountpoint": "/boot/firmware",
+                  "uuid": "F587-071F"
+                },
+                {
+                  "name": "mmcblk0p2",
+                  "kname": "mmcblk0p2",
+                  "pkname": "mmcblk0",
+                  "type": "part",
+                  "tran": "mmc",
+                  "model": null,
+                  "serial": null,
+                  "size": 63476596736,
+                  "fstype": "ext4",
+                  "label": "rootfs",
+                  "mountpoint": "/",
+                  "uuid": "d6944274-f2f7-4644-96a4-213c3b367f5c"
+                }
+              ]
+            },
+            {
+              "name": "zram0",
+              "kname": "zram0",
+              "pkname": null,
+              "type": "disk",
+              "tran": null,
+              "model": null,
+              "serial": null,
+              "size": 2147483648,
+              "fstype": "swap",
+              "label": "zram0",
+              "mountpoint": "[SWAP]",
+              "uuid": "bda87f32-ea31-443d-ac5f-cba030eb3f59"
+            }
+          ]
+        },
+        "mounts": {
+          "filesystems": [
+            {
+              "source": "/dev/mmcblk0p2",
+              "target": "/",
+              "fstype": "ext4",
+              "options": "rw,noatime",
+              "children": [
+                {
+                  "source": "sysfs",
+                  "target": "/sys",
+                  "fstype": "sysfs",
+                  "options": "rw,nosuid,nodev,noexec,relatime",
+                  "children": [
+                    {
+                      "source": "securityfs",
+                      "target": "/sys/kernel/security",
+                      "fstype": "securityfs",
+                      "options": "rw,nosuid,nodev,noexec,relatime"
+                    },
+                    {
+                      "source": "cgroup2",
+                      "target": "/sys/fs/cgroup",
+                      "fstype": "cgroup2",
+                      "options": "rw,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot"
+                    },
+                    {
+                      "source": "pstore",
+                      "target": "/sys/fs/pstore",
+                      "fstype": "pstore",
+                      "options": "rw,nosuid,nodev,noexec,relatime"
+                    },
+                    {
+                      "source": "bpf",
+                      "target": "/sys/fs/bpf",
+                      "fstype": "bpf",
+                      "options": "rw,nosuid,nodev,noexec,relatime,mode=700"
+                    },
+                    {
+                      "source": "debugfs",
+                      "target": "/sys/kernel/debug",
+                      "fstype": "debugfs",
+                      "options": "rw,nosuid,nodev,noexec,relatime",
+                      "children": [
+                        {
+                          "source": "tracefs",
+                          "target": "/sys/kernel/debug/tracing",
+                          "fstype": "tracefs",
+                          "options": "rw,nosuid,nodev,noexec,relatime"
+                        }
+                      ]
+                    },
+                    {
+                      "source": "tracefs",
+                      "target": "/sys/kernel/tracing",
+                      "fstype": "tracefs",
+                      "options": "rw,nosuid,nodev,noexec,relatime"
+                    },
+                    {
+                      "source": "configfs",
+                      "target": "/sys/kernel/config",
+                      "fstype": "configfs",
+                      "options": "rw,nosuid,nodev,noexec,relatime"
+                    },
+                    {
+                      "source": "fusectl",
+                      "target": "/sys/fs/fuse/connections",
+                      "fstype": "fusectl",
+                      "options": "rw,nosuid,nodev,noexec,relatime"
+                    }
+                  ]
+                },
+                {
+                  "source": "proc",
+                  "target": "/proc",
+                  "fstype": "proc",
+                  "options": "rw,relatime",
+                  "children": [
+                    {
+                      "source": "systemd-1",
+                      "target": "/proc/sys/fs/binfmt_misc",
+                      "fstype": "autofs",
+                      "options": "rw,relatime,fd=36,pgrp=1,timeout=0,minproto=5,maxproto=5,direct,pipe_ino=3580",
+                      "children": [
+                        {
+                          "source": "binfmt_misc",
+                          "target": "/proc/sys/fs/binfmt_misc",
+                          "fstype": "binfmt_misc",
+                          "options": "rw,nosuid,nodev,noexec,relatime"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "source": "udev",
+                  "target": "/dev",
+                  "fstype": "devtmpfs",
+                  "options": "rw,nosuid,relatime,size=3730064k,nr_inodes=932516,mode=755",
+                  "children": [
+                    {
+                      "source": "devpts",
+                      "target": "/dev/pts",
+                      "fstype": "devpts",
+                      "options": "rw,nosuid,noexec,relatime,gid=5,mode=600,ptmxmode=000"
+                    },
+                    {
+                      "source": "tmpfs",
+                      "target": "/dev/shm",
+                      "fstype": "tmpfs",
+                      "options": "rw,nosuid,nodev"
+                    },
+                    {
+                      "source": "mqueue",
+                      "target": "/dev/mqueue",
+                      "fstype": "mqueue",
+                      "options": "rw,nosuid,nodev,noexec,relatime"
+                    }
+                  ]
+                },
+                {
+                  "source": "tmpfs",
+                  "target": "/run",
+                  "fstype": "tmpfs",
+                  "options": "rw,nosuid,nodev,noexec,relatime,size=1601684k,mode=755",
+                  "children": [
+                    {
+                      "source": "tmpfs",
+                      "target": "/run/lock",
+                      "fstype": "tmpfs",
+                      "options": "rw,nosuid,nodev,noexec,relatime,size=5120k"
+                    },
+                    {
+                      "source": "sunrpc",
+                      "target": "/run/rpc_pipefs",
+                      "fstype": "rpc_pipefs",
+                      "options": "rw,relatime"
+                    },
+                    {
+                      "source": "tmpfs",
+                      "target": "/run/user/1000",
+                      "fstype": "tmpfs",
+                      "options": "rw,nosuid,nodev,relatime,size=800840k,nr_inodes=200210,mode=700,uid=1000,gid=1000",
+                      "children": [
+                        {
+                          "source": "gvfsd-fuse",
+                          "target": "/run/user/1000/gvfs",
+                          "fstype": "fuse.gvfsd-fuse",
+                          "options": "rw,nosuid,nodev,relatime,user_id=1000,group_id=1000"
+                        },
+                        {
+                          "source": "portal",
+                          "target": "/run/user/1000/doc",
+                          "fstype": "fuse.portal",
+                          "options": "rw,nosuid,nodev,relatime,user_id=1000,group_id=1000"
+                        }
+                      ]
+                    },
+                    {
+                      "source": "tmpfs",
+                      "target": "/run/credentials/getty@tty1.service",
+                      "fstype": "tmpfs",
+                      "options": "ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,noswap"
+                    },
+                    {
+                      "source": "tmpfs",
+                      "target": "/run/credentials/serial-getty@ttyS0.service",
+                      "fstype": "tmpfs",
+                      "options": "ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,noswap"
+                    },
+                    {
+                      "source": "tmpfs",
+                      "target": "/run/credentials/systemd-journald.service",
+                      "fstype": "tmpfs",
+                      "options": "ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,noswap"
+                    }
+                  ]
+                },
+                {
+                  "source": "tmpfs",
+                  "target": "/tmp",
+                  "fstype": "tmpfs",
+                  "options": "rw,nosuid,nodev,size=4004212k,nr_inodes=1048576"
+                },
+                {
+                  "source": "/dev/mmcblk0p1",
+                  "target": "/boot/firmware",
+                  "fstype": "vfat",
+                  "options": "rw,relatime,fmask=0022,dmask=0022,codepage=437,iocharset=ascii,shortname=mixed,errors=remount-ro"
+                }
+              ]
+            }
+          ]
+        },
+        "external_ssd_usage": []
+      }
+    }
+  ]
+}

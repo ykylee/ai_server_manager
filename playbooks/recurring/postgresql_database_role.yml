@@ -1,0 +1,106 @@
+---
+- name: Ensure PostgreSQL database and login role exist
+  hosts: "{{ postgresql_target | default('yklee-n5095') }}"
+  become: true
+  gather_facts: false
+  vars:
+    postgresql_db_name: ""
+    postgresql_db_user: ""
+    postgresql_db_password: ""
+  tasks:
+    - name: Require database role inputs
+      ansible.builtin.assert:
+        that:
+          - postgresql_db_name | length > 0
+          - postgresql_db_user | length > 0
+          - postgresql_db_password | length > 0
+          - postgresql_db_name is regex('^[a-z_][a-z0-9_]*$')
+          - postgresql_db_user is regex('^[a-z_][a-z0-9_]*$')
+        fail_msg: "Pass postgresql_db_name, postgresql_db_user, and postgresql_db_password"
+
+    - name: Ensure PostgreSQL login role exists
+      become_user: postgres
+      no_log: true
+      ansible.builtin.shell: |
+        set -euo pipefail
+        ROLE_EXISTS="$(
+          psql -At \
+            --set=role_name="{{ postgresql_db_user }}" <<'SQL'
+        SELECT 1 FROM pg_roles WHERE rolname = :'role_name';
+        SQL
+        )"
+        if [ "$ROLE_EXISTS" != "1" ]; then
+          psql -v ON_ERROR_STOP=1 \
+            --set=role_name="{{ postgresql_db_user }}" \
+            --set=role_password="{{ postgresql_db_password }}" <<'SQL'
+        CREATE ROLE :"role_name" LOGIN PASSWORD :'role_password';
+        SQL
+          echo changed
+        fi
+      args:
+        executable: /bin/bash
+      register: postgresql_role_result
+      changed_when: "'changed' in postgresql_role_result.stdout"
+
+    - name: Ensure PostgreSQL login role password is current
+      become_user: postgres
+      no_log: true
+      ansible.builtin.shell: |
+        set -euo pipefail
+        psql -v ON_ERROR_STOP=1 \
+          --set=role_name="{{ postgresql_db_user }}" \
+          --set=role_password="{{ postgresql_db_password }}" <<'SQL'
+        ALTER ROLE :"role_name" WITH LOGIN PASSWORD :'role_password';
+        SQL
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Ensure PostgreSQL database exists
+      become_user: postgres
+      ansible.builtin.shell: |
+        set -euo pipefail
+        DB_EXISTS="$(
+          psql -At \
+            --set=db_name="{{ postgresql_db_name }}" <<'SQL'
+        SELECT 1 FROM pg_database WHERE datname = :'db_name';
+        SQL
+        )"
+        if [ "$DB_EXISTS" != "1" ]; then
+          createdb --owner="{{ postgresql_db_user }}" "{{ postgresql_db_name }}"
+          echo changed
+        fi
+      args:
+        executable: /bin/bash
+      register: postgresql_db_result
+      changed_when: "'changed' in postgresql_db_result.stdout"
+
+    - name: Ensure PostgreSQL database owner is current
+      become_user: postgres
+      ansible.builtin.shell: |
+        set -euo pipefail
+        psql -v ON_ERROR_STOP=1 \
+          --set=db_name="{{ postgresql_db_name }}" \
+          --set=role_name="{{ postgresql_db_user }}" <<'SQL'
+        ALTER DATABASE :"db_name" OWNER TO :"role_name";
+        SQL
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Ensure public schema privileges are granted
+      become_user: postgres
+      ansible.builtin.shell: |
+        set -euo pipefail
+        psql -v ON_ERROR_STOP=1 \
+          --dbname="{{ postgresql_db_name }}" \
+          --set=role_name="{{ postgresql_db_user }}" <<'SQL'
+        GRANT ALL ON SCHEMA public TO :"role_name";
+        GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO :"role_name";
+        GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO :"role_name";
+        ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL PRIVILEGES ON TABLES TO :"role_name";
+        ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL PRIVILEGES ON SEQUENCES TO :"role_name";
+        SQL
+      args:
+        executable: /bin/bash
+      changed_when: false

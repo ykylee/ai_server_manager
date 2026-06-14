@@ -13,10 +13,9 @@
       "role": "edge",
       "environment": "homelab",
       "platform": "Debian GNU/Linux 13 (trixie)",
+      "platform_family": "linux",
       "tags": [
-        "arm",
-        "linux",
-        "raspberry_pi"
+        "arm"
       ],
       "registration": {
         "source": "server_list.json",
@@ -30,12 +29,6 @@
           "hardware.cpu_cores",
           "hardware.memory_gib",
           "storage.root_total"
-        ],
-        "notes": [
-          "Host reinstalled with a new OS",
-          "Password bootstrap credentials refreshed",
-          "SSH port 22 was closed during refresh attempt",
-          "Previous observed specs cleared pending reprobe"
         ]
       },
       "management": {
@@ -44,9 +37,7 @@
         "ansible_groups": [
           "all",
           "arm",
-          "edge",
-          "linux",
-          "raspberry_pi"
+          "edge"
         ],
         "become": true
       },
@@ -54,13 +45,13 @@
         "host": "192.168.0.86",
         "user": "pi",
         "auth": {
-          "method": "ssh_key",
-          "password": null,
-          "bootstrap_password": null,
-          "ssh_private_key_path": "/Users/yklee/.ssh/id_ed25519",
-          "ssh_public_key_path": "/Users/yklee/.ssh/id_ed25519.pub",
+          "method": "password",
+          "password": "pi12!",
+          "bootstrap_password": "pi12!",
+          "ssh_private_key_path": null,
+          "ssh_public_key_path": null,
           "secret_ref": null,
-          "last_rotated_at": "2026-04-12T14:48:20.006238+00:00"
+          "last_rotated_at": null
         }
       },
       "spec": {
@@ -68,24 +59,25 @@
         "os": {
           "declared": "Debian GNU/Linux 13 (trixie)",
           "observed": "Debian GNU/Linux 13 (trixie)",
-          "kernel": "6.12.47+rpt-rpi-v8"
+          "kernel": "6.12.75+rpt-rpi-v8"
         },
         "hardware": {
+          "model_name": "Raspberry Pi 4 Model B Rev 1.4",
+          "model_source": "device_tree",
+          "system_vendor": null,
+          "board_name": null,
           "architecture": "aarch64",
           "cpu_model": "Cortex-A72",
           "cpu_cores": 4,
           "memory_gib": 7.6,
-          "hw_model": "Raspberry Pi 4 Model B Rev 1.4",
-          "model_name": "Raspberry Pi 4 Model B Rev 1.4",
-          "model_source": "device_tree",
-          "system_vendor": null,
-          "board_name": null
+          "hw_model": "Raspberry Pi 4 Model B Rev 1.4"
         },
         "storage": {
+          "root_mountpoint": "/",
           "root_total": "59G",
-          "root_used": "8.8G",
-          "root_free": "47G",
-          "root_use_percent": "16%",
+          "root_used": "11G",
+          "root_free": "46G",
+          "root_use_percent": "19%",
           "devices": [
             {
               "name": "loop0",
@@ -154,29 +146,29 @@
               "fstype": "swap",
               "label": "zram0",
               "mountpoint": "[SWAP]",
-              "uuid": "bda87f32-ea31-443d-ac5f-cba030eb3f59",
+              "uuid": "097182e3-b33f-4342-b981-a881866844bd",
               "parent_name": null
             }
           ],
           "external_volumes": [],
-          "external_ssd_usage": [],
-          "root_mountpoint": "/"
+          "external_ssd_usage": []
         }
       },
       "observed_state": {
         "reachable": true,
-        "last_probe_at": "2026-04-19T13:57:55.168688+00:00",
-        "load_average": "0.00 0.00 0.00",
-        "uptime": " 22:57:38 up 8 days, 23:42,  3 users,  load average: 0.00, 0.00, 0.00",
+        "last_probe_at": "2026-06-14T14:33:14.424556+00:00",
+        "load_average": "2.00 1.80 1.70",
+        "uptime": " 23:32:45 up 16:57,  4 users,  load average: 2.00, 1.80, 1.70",
         "failed_services": 0,
         "reboot_required": false
       },
       "bootstrap": {
-        "ssh_key_exchange_required": false,
-        "ssh_key_installed": true,
-        "ssh_key_verified": true,
-        "ssh_key_installed_at": "2026-04-12T14:48:20.006238+00:00"
+        "ssh_key_exchange_required": true,
+        "ssh_key_installed": false,
+        "ssh_key_verified": false,
+        "ssh_key_installed_at": null
       },
+      "applications": [],
       "services": [],
       "agent_policy": {
         "read_only_actions": [
@@ -198,17 +190,16 @@
           "config_change",
           "package_remove"
         ]
-      },
-      "applications": []
+      }
     },
     {
       "name": "deskpi1",
       "role": "edge",
       "environment": "homelab",
       "platform": "Debian GNU/Linux 13 (trixie)",
+      "platform_family": "linux",
       "tags": [
-        "arm",
-        "linux"
+        "arm"
       ],
       "registration": {
         "source": "server_list.json",
@@ -230,8 +221,7 @@
         "ansible_groups": [
           "all",
           "arm",
-          "edge",
-          "linux"
+          "edge"
         ],
         "become": true
       },
@@ -239,13 +229,13 @@
         "host": "192.168.0.46",
         "user": "pi",
         "auth": {
-          "method": "ssh_key",
-          "password": null,
-          "bootstrap_password": null,
-          "ssh_private_key_path": "/Users/yklee/.ssh/id_ed25519",
-          "ssh_public_key_path": "/Users/yklee/.ssh/id_ed25519.pub",
+          "method": "password",
+          "password": "pi12!",
+          "bootstrap_password": "pi12!",
+          "ssh_private_key_path": null,
+          "ssh_public_key_path": null,
           "secret_ref": null,
-          "last_rotated_at": "2026-04-13T14:27:41.048397+00:00"
+          "last_rotated_at": null
         }
       },
       "spec": {
@@ -253,24 +243,25 @@
         "os": {
           "declared": "Debian GNU/Linux 13 (trixie)",
           "observed": "Debian GNU/Linux 13 (trixie)",
-          "kernel": "6.12.47+rpt-rpi-v8"
+          "kernel": "6.12.75+rpt-rpi-v8"
         },
         "hardware": {
+          "model_name": "Raspberry Pi Compute Module 4 Rev 1.1",
+          "model_source": "device_tree",
+          "system_vendor": null,
+          "board_name": null,
           "architecture": "aarch64",
           "cpu_model": "Cortex-A72",
           "cpu_cores": 4,
           "memory_gib": 3.7,
-          "hw_model": "Raspberry Pi Compute Module 4 Rev 1.1",
-          "model_name": "Raspberry Pi Compute Module 4 Rev 1.1",
-          "model_source": "device_tree",
-          "system_vendor": null,
-          "board_name": null
+          "hw_model": "Raspberry Pi Compute Module 4 Rev 1.1"
         },
         "storage": {
+          "root_mountpoint": "/",
           "root_total": "59G",
-          "root_used": "8.4G",
-          "root_free": "48G",
-          "root_use_percent": "16%",
+          "root_used": "13G",
+          "root_free": "44G",
+          "root_use_percent": "23%",
           "devices": [
             {
               "name": "loop0",
@@ -339,7 +330,7 @@
               "fstype": "swap",
               "label": "zram0",
               "mountpoint": "[SWAP]",
-              "uuid": "211a88b9-6fd4-4392-b389-175c61407c92",
+              "uuid": "8933621d-89b2-4a72-b51f-e24c5f8a46a1",
               "parent_name": null
             },
             {
@@ -395,24 +386,53 @@
               "use_percent": "2%",
               "mountpoint": "/srv/external_ssd"
             }
-          ],
-          "root_mountpoint": "/"
+          ]
         }
       },
       "observed_state": {
         "reachable": true,
-        "last_probe_at": "2026-04-19T13:57:55.168688+00:00",
-        "load_average": "0.03 0.03 0.00",
-        "uptime": " 22:57:40 up 5 days, 23:47,  4 users,  load average: 0.03, 0.03, 0.00",
+        "last_probe_at": "2026-06-14T14:33:14.424556+00:00",
+        "load_average": "2.16 1.89 1.90",
+        "uptime": " 23:32:47 up 15:40,  4 users,  load average: 2.16, 1.89, 1.90",
         "failed_services": 0,
         "reboot_required": false
       },
       "bootstrap": {
-        "ssh_key_exchange_required": false,
-        "ssh_key_installed": true,
-        "ssh_key_verified": true,
-        "ssh_key_installed_at": "2026-04-13T14:27:41.048397+00:00"
+        "ssh_key_exchange_required": true,
+        "ssh_key_installed": false,
+        "ssh_key_verified": false,
+        "ssh_key_installed_at": null
       },
+      "applications": [
+        {
+          "name": "docker",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "docker.service",
+          "state": "active",
+          "substate": "running",
+          "enabled": true,
+          "description": "Docker Application Container Engine",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        },
+        {
+          "name": "gitea",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "gitea.service",
+          "state": "active",
+          "substate": "running",
+          "enabled": true,
+          "description": "Gitea Docker Container",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        }
+      ],
       "services": [],
       "agent_policy": {
         "read_only_actions": [
@@ -434,17 +454,16 @@
           "config_change",
           "package_remove"
         ]
-      },
-      "applications": []
+      }
     },
     {
       "name": "deskpi2",
       "role": "edge",
       "environment": "homelab",
       "platform": "Debian GNU/Linux 13 (trixie)",
+      "platform_family": "linux",
       "tags": [
-        "arm",
-        "linux"
+        "arm"
       ],
       "registration": {
         "source": "server_list.json",
@@ -466,8 +485,7 @@
         "ansible_groups": [
           "all",
           "arm",
-          "edge",
-          "linux"
+          "edge"
         ],
         "become": true
       },
@@ -475,13 +493,13 @@
         "host": "192.168.0.43",
         "user": "pi",
         "auth": {
-          "method": "ssh_key",
-          "password": null,
-          "bootstrap_password": null,
-          "ssh_private_key_path": "/Users/yklee/.ssh/id_ed25519",
-          "ssh_public_key_path": "/Users/yklee/.ssh/id_ed25519.pub",
+          "method": "password",
+          "password": "pi12!",
+          "bootstrap_password": "pi12!",
+          "ssh_private_key_path": null,
+          "ssh_public_key_path": null,
           "secret_ref": null,
-          "last_rotated_at": "2026-04-13T14:27:41.048397+00:00"
+          "last_rotated_at": null
         }
       },
       "spec": {
@@ -489,24 +507,25 @@
         "os": {
           "declared": "Debian GNU/Linux 13 (trixie)",
           "observed": "Debian GNU/Linux 13 (trixie)",
-          "kernel": "6.12.47+rpt-rpi-v8"
+          "kernel": "6.12.75+rpt-rpi-v8"
         },
         "hardware": {
+          "model_name": "Raspberry Pi Compute Module 4 Rev 1.1",
+          "model_source": "device_tree",
+          "system_vendor": null,
+          "board_name": null,
           "architecture": "aarch64",
           "cpu_model": "Cortex-A72",
           "cpu_cores": 4,
           "memory_gib": 3.7,
-          "hw_model": "Raspberry Pi Compute Module 4 Rev 1.1",
-          "model_name": "Raspberry Pi Compute Module 4 Rev 1.1",
-          "model_source": "device_tree",
-          "system_vendor": null,
-          "board_name": null
+          "hw_model": "Raspberry Pi Compute Module 4 Rev 1.1"
         },
         "storage": {
+          "root_mountpoint": "/",
           "root_total": "59G",
-          "root_used": "8.4G",
-          "root_free": "48G",
-          "root_use_percent": "15%",
+          "root_used": "11G",
+          "root_free": "46G",
+          "root_use_percent": "19%",
           "devices": [
             {
               "name": "loop0",
@@ -575,7 +594,7 @@
               "fstype": "swap",
               "label": "zram0",
               "mountpoint": "[SWAP]",
-              "uuid": "883c5019-02ff-4605-8ba2-981f45cbbad5",
+              "uuid": "8de063e5-c5dc-490e-8dee-9173d147a93c",
               "parent_name": null
             },
             {
@@ -631,24 +650,53 @@
               "use_percent": "2%",
               "mountpoint": "/srv/external_ssd"
             }
-          ],
-          "root_mountpoint": "/"
+          ]
         }
       },
       "observed_state": {
         "reachable": true,
-        "last_probe_at": "2026-04-19T13:57:55.168688+00:00",
-        "load_average": "0.33 0.48 0.52",
-        "uptime": " 22:57:42 up 5 days, 23:47,  3 users,  load average: 0.33, 0.48, 0.52",
+        "last_probe_at": "2026-06-14T14:33:14.424556+00:00",
+        "load_average": "2.79 1.78 1.71",
+        "uptime": " 23:32:49 up 15:40,  4 users,  load average: 2.79, 1.78, 1.71",
         "failed_services": 0,
         "reboot_required": false
       },
       "bootstrap": {
-        "ssh_key_exchange_required": false,
-        "ssh_key_installed": true,
-        "ssh_key_verified": true,
-        "ssh_key_installed_at": "2026-04-13T14:27:41.048397+00:00"
+        "ssh_key_exchange_required": true,
+        "ssh_key_installed": false,
+        "ssh_key_verified": false,
+        "ssh_key_installed_at": null
       },
+      "applications": [
+        {
+          "name": "docker",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "docker.service",
+          "state": "active",
+          "substate": "running",
+          "enabled": true,
+          "description": "Docker Application Container Engine",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        },
+        {
+          "name": "gitea",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "gitea.service",
+          "state": "active",
+          "substate": "running",
+          "enabled": true,
+          "description": "Gitea Docker Container",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        }
+      ],
       "services": [],
       "agent_policy": {
         "read_only_actions": [
@@ -670,17 +718,16 @@
           "config_change",
           "package_remove"
         ]
-      },
-      "applications": []
+      }
     },
     {
       "name": "deskpi3",
       "role": "edge",
       "environment": "homelab",
       "platform": "Debian GNU/Linux 13 (trixie)",
+      "platform_family": "linux",
       "tags": [
-        "arm",
-        "linux"
+        "arm"
       ],
       "registration": {
         "source": "server_list.json",
@@ -702,8 +749,7 @@
         "ansible_groups": [
           "all",
           "arm",
-          "edge",
-          "linux"
+          "edge"
         ],
         "become": true
       },
@@ -711,13 +757,13 @@
         "host": "192.168.0.42",
         "user": "pi",
         "auth": {
-          "method": "ssh_key",
-          "password": null,
-          "bootstrap_password": null,
-          "ssh_private_key_path": "/Users/yklee/.ssh/id_ed25519",
-          "ssh_public_key_path": "/Users/yklee/.ssh/id_ed25519.pub",
+          "method": "password",
+          "password": "pi12!",
+          "bootstrap_password": "pi12!",
+          "ssh_private_key_path": null,
+          "ssh_public_key_path": null,
           "secret_ref": null,
-          "last_rotated_at": "2026-04-13T14:27:41.048397+00:00"
+          "last_rotated_at": null
         }
       },
       "spec": {
@@ -725,24 +771,25 @@
         "os": {
           "declared": "Debian GNU/Linux 13 (trixie)",
           "observed": "Debian GNU/Linux 13 (trixie)",
-          "kernel": "6.12.47+rpt-rpi-v8"
+          "kernel": "6.12.75+rpt-rpi-v8"
         },
         "hardware": {
+          "model_name": "Raspberry Pi Compute Module 4 Rev 1.1",
+          "model_source": "device_tree",
+          "system_vendor": null,
+          "board_name": null,
           "architecture": "aarch64",
           "cpu_model": "Cortex-A72",
           "cpu_cores": 4,
           "memory_gib": 3.7,
-          "hw_model": "Raspberry Pi Compute Module 4 Rev 1.1",
-          "model_name": "Raspberry Pi Compute Module 4 Rev 1.1",
-          "model_source": "device_tree",
-          "system_vendor": null,
-          "board_name": null
+          "hw_model": "Raspberry Pi Compute Module 4 Rev 1.1"
         },
         "storage": {
+          "root_mountpoint": "/",
           "root_total": "59G",
-          "root_used": "7.8G",
-          "root_free": "48G",
-          "root_use_percent": "14%",
+          "root_used": "9.3G",
+          "root_free": "47G",
+          "root_use_percent": "17%",
           "devices": [
             {
               "name": "loop0",
@@ -811,7 +858,7 @@
               "fstype": "swap",
               "label": "zram0",
               "mountpoint": "[SWAP]",
-              "uuid": "b0134692-18f7-4dc1-baa2-b284256787a5",
+              "uuid": "957126c7-c7ca-461b-b4b2-7a0726654f2c",
               "parent_name": null
             },
             {
@@ -862,29 +909,29 @@
             {
               "filesystem": "/dev/nvme0n1p1",
               "size": "477G",
-              "used": "9.2G",
-              "available": "468G",
-              "use_percent": "2%",
+              "used": "11G",
+              "available": "467G",
+              "use_percent": "3%",
               "mountpoint": "/srv/external_ssd"
             }
-          ],
-          "root_mountpoint": "/"
+          ]
         }
       },
       "observed_state": {
         "reachable": true,
-        "last_probe_at": "2026-04-19T13:57:55.168688+00:00",
-        "load_average": "0.05 0.03 0.00",
-        "uptime": " 22:57:44 up 5 days, 23:45,  3 users,  load average: 0.05, 0.03, 0.00",
+        "last_probe_at": "2026-06-14T14:33:14.424556+00:00",
+        "load_average": "1.35 1.42 1.42",
+        "uptime": " 23:32:51 up 15:40,  4 users,  load average: 1.35, 1.42, 1.42",
         "failed_services": 0,
         "reboot_required": false
       },
       "bootstrap": {
-        "ssh_key_exchange_required": false,
-        "ssh_key_installed": true,
-        "ssh_key_verified": true,
-        "ssh_key_installed_at": "2026-04-13T14:27:41.048397+00:00"
+        "ssh_key_exchange_required": true,
+        "ssh_key_installed": false,
+        "ssh_key_verified": false,
+        "ssh_key_installed_at": null
       },
+      "applications": [],
       "services": [],
       "agent_policy": {
         "read_only_actions": [
@@ -906,17 +953,16 @@
           "config_change",
           "package_remove"
         ]
-      },
-      "applications": []
+      }
     },
     {
       "name": "deskpi4",
       "role": "edge",
       "environment": "homelab",
       "platform": "Debian GNU/Linux 13 (trixie)",
+      "platform_family": "linux",
       "tags": [
-        "arm",
-        "linux"
+        "arm"
       ],
       "registration": {
         "source": "server_list.json",
@@ -938,8 +984,7 @@
         "ansible_groups": [
           "all",
           "arm",
-          "edge",
-          "linux"
+          "edge"
         ],
         "become": true
       },
@@ -947,13 +992,13 @@
         "host": "192.168.0.41",
         "user": "pi",
         "auth": {
-          "method": "ssh_key",
-          "password": null,
-          "bootstrap_password": null,
-          "ssh_private_key_path": "/Users/yklee/.ssh/id_ed25519",
-          "ssh_public_key_path": "/Users/yklee/.ssh/id_ed25519.pub",
+          "method": "password",
+          "password": "pi12!",
+          "bootstrap_password": "pi12!",
+          "ssh_private_key_path": null,
+          "ssh_public_key_path": null,
           "secret_ref": null,
-          "last_rotated_at": "2026-04-13T14:27:41.048397+00:00"
+          "last_rotated_at": null
         }
       },
       "spec": {
@@ -961,24 +1006,25 @@
         "os": {
           "declared": "Debian GNU/Linux 13 (trixie)",
           "observed": "Debian GNU/Linux 13 (trixie)",
-          "kernel": "6.12.47+rpt-rpi-v8"
+          "kernel": "6.12.75+rpt-rpi-v8"
         },
         "hardware": {
+          "model_name": "Raspberry Pi Compute Module 4 Rev 1.1",
+          "model_source": "device_tree",
+          "system_vendor": null,
+          "board_name": null,
           "architecture": "aarch64",
           "cpu_model": "Cortex-A72",
           "cpu_cores": 4,
           "memory_gib": 3.7,
-          "hw_model": "Raspberry Pi Compute Module 4 Rev 1.1",
-          "model_name": "Raspberry Pi Compute Module 4 Rev 1.1",
-          "model_source": "device_tree",
-          "system_vendor": null,
-          "board_name": null
+          "hw_model": "Raspberry Pi Compute Module 4 Rev 1.1"
         },
         "storage": {
+          "root_mountpoint": "/",
           "root_total": "59G",
-          "root_used": "7.8G",
-          "root_free": "48G",
-          "root_use_percent": "14%",
+          "root_used": "9.3G",
+          "root_free": "47G",
+          "root_use_percent": "17%",
           "devices": [
             {
               "name": "loop0",
@@ -1047,7 +1093,7 @@
               "fstype": "swap",
               "label": "zram0",
               "mountpoint": "[SWAP]",
-              "uuid": "c1deb73d-6833-49ce-bb76-de618b8ef1cd",
+              "uuid": "67f0f6f1-7aaa-4a67-8f27-f1187b484668",
               "parent_name": null
             },
             {
@@ -1103,24 +1149,24 @@
               "use_percent": "2%",
               "mountpoint": "/srv/external_ssd"
             }
-          ],
-          "root_mountpoint": "/"
+          ]
         }
       },
       "observed_state": {
         "reachable": true,
-        "last_probe_at": "2026-04-19T13:57:55.168688+00:00",
-        "load_average": "0.00 0.00 0.00",
-        "uptime": " 22:57:46 up 5 days, 23:47,  3 users,  load average: 0.00, 0.00, 0.00",
+        "last_probe_at": "2026-06-14T14:33:14.424556+00:00",
+        "load_average": "1.43 1.50 1.49",
+        "uptime": " 23:32:53 up 15:40,  4 users,  load average: 1.43, 1.50, 1.49",
         "failed_services": 0,
         "reboot_required": false
       },
       "bootstrap": {
-        "ssh_key_exchange_required": false,
-        "ssh_key_installed": true,
-        "ssh_key_verified": true,
-        "ssh_key_installed_at": "2026-04-13T14:27:41.048397+00:00"
+        "ssh_key_exchange_required": true,
+        "ssh_key_installed": false,
+        "ssh_key_verified": false,
+        "ssh_key_installed_at": null
       },
+      "applications": [],
       "services": [],
       "agent_policy": {
         "read_only_actions": [
@@ -1142,17 +1188,16 @@
           "config_change",
           "package_remove"
         ]
-      },
-      "applications": []
+      }
     },
     {
       "name": "deskpi5",
       "role": "edge",
       "environment": "homelab",
       "platform": "Debian GNU/Linux 13 (trixie)",
+      "platform_family": "linux",
       "tags": [
-        "arm",
-        "linux"
+        "arm"
       ],
       "registration": {
         "source": "server_list.json",
@@ -1174,8 +1219,7 @@
         "ansible_groups": [
           "all",
           "arm",
-          "edge",
-          "linux"
+          "edge"
         ],
         "become": true
       },
@@ -1183,13 +1227,13 @@
         "host": "192.168.0.45",
         "user": "pi",
         "auth": {
-          "method": "ssh_key",
-          "password": null,
-          "bootstrap_password": null,
-          "ssh_private_key_path": "/Users/yklee/.ssh/id_ed25519",
-          "ssh_public_key_path": "/Users/yklee/.ssh/id_ed25519.pub",
+          "method": "password",
+          "password": "pi12!",
+          "bootstrap_password": "pi12!",
+          "ssh_private_key_path": null,
+          "ssh_public_key_path": null,
           "secret_ref": null,
-          "last_rotated_at": "2026-04-13T14:27:41.048397+00:00"
+          "last_rotated_at": null
         }
       },
       "spec": {
@@ -1197,24 +1241,25 @@
         "os": {
           "declared": "Debian GNU/Linux 13 (trixie)",
           "observed": "Debian GNU/Linux 13 (trixie)",
-          "kernel": "6.12.47+rpt-rpi-v8"
+          "kernel": "6.12.75+rpt-rpi-v8"
         },
         "hardware": {
+          "model_name": "Raspberry Pi Compute Module 4 Rev 1.1",
+          "model_source": "device_tree",
+          "system_vendor": null,
+          "board_name": null,
           "architecture": "aarch64",
           "cpu_model": "Cortex-A72",
           "cpu_cores": 4,
           "memory_gib": 3.7,
-          "hw_model": "Raspberry Pi Compute Module 4 Rev 1.1",
-          "model_name": "Raspberry Pi Compute Module 4 Rev 1.1",
-          "model_source": "device_tree",
-          "system_vendor": null,
-          "board_name": null
+          "hw_model": "Raspberry Pi Compute Module 4 Rev 1.1"
         },
         "storage": {
+          "root_mountpoint": "/",
           "root_total": "59G",
-          "root_used": "7.8G",
-          "root_free": "48G",
-          "root_use_percent": "14%",
+          "root_used": "13G",
+          "root_free": "43G",
+          "root_use_percent": "24%",
           "devices": [
             {
               "name": "loop0",
@@ -1283,7 +1328,7 @@
               "fstype": "swap",
               "label": "zram0",
               "mountpoint": "[SWAP]",
-              "uuid": "dc939e97-8351-499c-96d9-553e65d999b3",
+              "uuid": "fa11e897-de06-497f-a8a5-e428002e3934",
               "parent_name": null
             },
             {
@@ -1339,24 +1384,65 @@
               "use_percent": "2%",
               "mountpoint": "/srv/external_ssd"
             }
-          ],
-          "root_mountpoint": "/"
+          ]
         }
       },
       "observed_state": {
         "reachable": true,
-        "last_probe_at": "2026-04-19T13:57:55.168688+00:00",
-        "load_average": "0.00 0.00 0.00",
-        "uptime": " 22:57:48 up 5 days, 23:47,  3 users,  load average: 0.00, 0.00, 0.00",
+        "last_probe_at": "2026-06-14T14:33:14.424556+00:00",
+        "load_average": "2.15 1.58 1.37",
+        "uptime": " 23:32:55 up 15:40,  4 users,  load average: 1.90, 1.52, 1.35",
         "failed_services": 0,
         "reboot_required": false
       },
       "bootstrap": {
-        "ssh_key_exchange_required": false,
-        "ssh_key_installed": true,
-        "ssh_key_verified": true,
-        "ssh_key_installed_at": "2026-04-13T14:27:41.048397+00:00"
+        "ssh_key_exchange_required": true,
+        "ssh_key_installed": false,
+        "ssh_key_verified": false,
+        "ssh_key_installed_at": null
       },
+      "applications": [
+        {
+          "name": "gitea-runner",
+          "kind": "docker_container",
+          "manager": "docker",
+          "container_name": "gitea-runner",
+          "image": "gitea/act_runner:latest",
+          "state": "running",
+          "status_text": "Up 6 weeks",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        },
+        {
+          "name": "node_exporter",
+          "kind": "docker_container",
+          "manager": "docker",
+          "container_name": "node_exporter",
+          "image": "prom/node-exporter:latest",
+          "state": "running",
+          "status_text": "Up 6 weeks",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        },
+        {
+          "name": "docker",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "docker.service",
+          "state": "active",
+          "substate": "running",
+          "enabled": true,
+          "description": "Docker Application Container Engine",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        }
+      ],
       "services": [],
       "agent_policy": {
         "read_only_actions": [
@@ -1378,17 +1464,16 @@
           "config_change",
           "package_remove"
         ]
-      },
-      "applications": []
+      }
     },
     {
       "name": "deskpi6",
       "role": "edge",
       "environment": "homelab",
       "platform": "Debian GNU/Linux 13 (trixie)",
+      "platform_family": "linux",
       "tags": [
-        "arm",
-        "linux"
+        "arm"
       ],
       "registration": {
         "source": "server_list.json",
@@ -1410,8 +1495,7 @@
         "ansible_groups": [
           "all",
           "arm",
-          "edge",
-          "linux"
+          "edge"
         ],
         "become": true
       },
@@ -1419,13 +1503,13 @@
         "host": "192.168.0.44",
         "user": "pi",
         "auth": {
-          "method": "ssh_key",
-          "password": null,
-          "bootstrap_password": null,
-          "ssh_private_key_path": "/Users/yklee/.ssh/id_ed25519",
-          "ssh_public_key_path": "/Users/yklee/.ssh/id_ed25519.pub",
+          "method": "password",
+          "password": "pi12!",
+          "bootstrap_password": "pi12!",
+          "ssh_private_key_path": null,
+          "ssh_public_key_path": null,
           "secret_ref": null,
-          "last_rotated_at": "2026-04-13T14:27:41.048397+00:00"
+          "last_rotated_at": null
         }
       },
       "spec": {
@@ -1433,24 +1517,25 @@
         "os": {
           "declared": "Debian GNU/Linux 13 (trixie)",
           "observed": "Debian GNU/Linux 13 (trixie)",
-          "kernel": "6.12.47+rpt-rpi-v8"
+          "kernel": "6.12.75+rpt-rpi-v8"
         },
         "hardware": {
+          "model_name": "Raspberry Pi Compute Module 4 Rev 1.1",
+          "model_source": "device_tree",
+          "system_vendor": null,
+          "board_name": null,
           "architecture": "aarch64",
           "cpu_model": "Cortex-A72",
           "cpu_cores": 4,
           "memory_gib": 3.7,
-          "hw_model": "Raspberry Pi Compute Module 4 Rev 1.1",
-          "model_name": "Raspberry Pi Compute Module 4 Rev 1.1",
-          "model_source": "device_tree",
-          "system_vendor": null,
-          "board_name": null
+          "hw_model": "Raspberry Pi Compute Module 4 Rev 1.1"
         },
         "storage": {
+          "root_mountpoint": "/",
           "root_total": "59G",
-          "root_used": "7.8G",
-          "root_free": "48G",
-          "root_use_percent": "14%",
+          "root_used": "11G",
+          "root_free": "46G",
+          "root_use_percent": "19%",
           "devices": [
             {
               "name": "loop0",
@@ -1519,7 +1604,7 @@
               "fstype": "swap",
               "label": "zram0",
               "mountpoint": "[SWAP]",
-              "uuid": "8e4a840b-95ab-4e59-9769-f65b5bd4fa35",
+              "uuid": "42a8e806-3ab6-4bc9-894f-c86f9509f199",
               "parent_name": null
             },
             {
@@ -1575,24 +1660,65 @@
               "use_percent": "2%",
               "mountpoint": "/srv/external_ssd"
             }
-          ],
-          "root_mountpoint": "/"
+          ]
         }
       },
       "observed_state": {
         "reachable": true,
-        "last_probe_at": "2026-04-19T13:57:55.168688+00:00",
-        "load_average": "0.00 0.00 0.00",
-        "uptime": " 22:57:50 up 5 days, 23:47,  3 users,  load average: 0.00, 0.00, 0.00",
+        "last_probe_at": "2026-06-14T14:33:14.424556+00:00",
+        "load_average": "1.31 1.51 1.48",
+        "uptime": " 23:32:57 up 15:40,  4 users,  load average: 1.31, 1.51, 1.48",
         "failed_services": 0,
         "reboot_required": false
       },
       "bootstrap": {
-        "ssh_key_exchange_required": false,
-        "ssh_key_installed": true,
-        "ssh_key_verified": true,
-        "ssh_key_installed_at": "2026-04-13T14:27:41.048397+00:00"
+        "ssh_key_exchange_required": true,
+        "ssh_key_installed": false,
+        "ssh_key_verified": false,
+        "ssh_key_installed_at": null
       },
+      "applications": [
+        {
+          "name": "gitea-runner",
+          "kind": "docker_container",
+          "manager": "docker",
+          "container_name": "gitea-runner",
+          "image": "gitea/act_runner:latest",
+          "state": "running",
+          "status_text": "Up 6 weeks",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        },
+        {
+          "name": "node_exporter",
+          "kind": "docker_container",
+          "manager": "docker",
+          "container_name": "node_exporter",
+          "image": "prom/node-exporter:latest",
+          "state": "running",
+          "status_text": "Up 6 weeks",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        },
+        {
+          "name": "docker",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "docker.service",
+          "state": "active",
+          "substate": "running",
+          "enabled": true,
+          "description": "Docker Application Container Engine",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        }
+      ],
       "services": [],
       "agent_policy": {
         "read_only_actions": [
@@ -1614,14 +1740,128 @@
           "config_change",
           "package_remove"
         ]
+      }
+    },
+    {
+      "name": "macmini-103",
+      "role": "general",
+      "environment": "homelab",
+      "platform": "macOS (draft)",
+      "platform_family": "macos",
+      "tags": [
+        "apple",
+        "macos"
+      ],
+      "registration": {
+        "source": "server_list.json",
+        "completeness": "minimal",
+        "required_probe_fields": [
+          "hostname",
+          "os.observed",
+          "os.kernel",
+          "hardware.architecture",
+          "hardware.cpu_model",
+          "hardware.cpu_cores",
+          "hardware.memory_gib",
+          "storage.root_total"
+        ]
       },
-      "applications": []
+      "management": {
+        "transport": "ssh",
+        "change_execution": "ansible",
+        "ansible_groups": [
+          "all",
+          "apple",
+          "general",
+          "macos"
+        ],
+        "become": true
+      },
+      "connection": {
+        "host": "192.168.0.101",
+        "user": "yklee",
+        "auth": {
+          "method": "password",
+          "password": "yklee12!",
+          "bootstrap_password": "yklee12!",
+          "ssh_private_key_path": null,
+          "ssh_public_key_path": null,
+          "secret_ref": null,
+          "last_rotated_at": null
+        }
+      },
+      "spec": {
+        "hostname": null,
+        "os": {
+          "declared": "macOS (draft)",
+          "observed": null,
+          "kernel": null
+        },
+        "hardware": {
+          "model_name": null,
+          "model_source": null,
+          "system_vendor": null,
+          "board_name": null,
+          "architecture": null,
+          "cpu_model": null,
+          "cpu_cores": null,
+          "memory_gib": null
+        },
+        "storage": {
+          "root_mountpoint": null,
+          "root_total": null,
+          "root_used": null,
+          "root_free": null,
+          "root_use_percent": null,
+          "devices": [],
+          "external_volumes": [],
+          "external_ssd_usage": []
+        }
+      },
+      "observed_state": {
+        "reachable": false,
+        "last_probe_at": "2026-06-14T14:33:14.424556+00:00",
+        "load_average": null,
+        "uptime": null,
+        "failed_services": null,
+        "reboot_required": null
+      },
+      "bootstrap": {
+        "ssh_key_exchange_required": true,
+        "ssh_key_installed": false,
+        "ssh_key_verified": false,
+        "ssh_key_installed_at": null
+      },
+      "applications": [],
+      "services": [],
+      "agent_policy": {
+        "read_only_actions": [
+          "health_check",
+          "disk_check",
+          "log_review",
+          "spec_probe"
+        ],
+        "allowed_actions": [
+          "health_check",
+          "package_update",
+          "service_restart",
+          "disk_check",
+          "log_review"
+        ],
+        "change_path": "ansible",
+        "requires_approval": [
+          "reboot",
+          "config_change",
+          "package_remove"
+        ]
+      }
     },
     {
       "name": "plex",
       "role": "media",
       "environment": "homelab",
       "platform": "Ubuntu 25.10",
+      "platform_family": "linux",
       "tags": [
         "linux",
         "media",
@@ -1656,13 +1896,13 @@
         "host": "192.168.0.121",
         "user": "yklee",
         "auth": {
-          "method": "ssh_key",
-          "password": null,
-          "bootstrap_password": null,
-          "ssh_private_key_path": "/Users/yklee/.ssh/id_ed25519",
-          "ssh_public_key_path": "/Users/yklee/.ssh/id_ed25519.pub",
+          "method": "password",
+          "password": "yklee12!",
+          "bootstrap_password": "yklee12!",
+          "ssh_private_key_path": null,
+          "ssh_public_key_path": null,
           "secret_ref": null,
-          "last_rotated_at": "2026-04-12T14:48:20.006238+00:00"
+          "last_rotated_at": null
         }
       },
       "spec": {
@@ -1670,24 +1910,25 @@
         "os": {
           "declared": "Ubuntu 25.10",
           "observed": "Ubuntu 25.10",
-          "kernel": "6.17.0-22-generic"
+          "kernel": "6.17.0-35-generic"
         },
         "hardware": {
+          "model_name": "KPRPLU1",
+          "model_source": "dmi",
+          "system_vendor": null,
+          "board_name": "KPRPLU1",
           "architecture": "x86_64",
           "cpu_model": "13th Gen Intel(R) Core(TM) i5-1335U",
           "cpu_cores": 12,
           "memory_gib": 14.9,
-          "hw_model": "KPRPLU1",
-          "model_name": "KPRPLU1",
-          "model_source": "dmi",
-          "system_vendor": null,
-          "board_name": "KPRPLU1"
+          "hw_model": "KPRPLU1"
         },
         "storage": {
+          "root_mountpoint": "/",
           "root_total": "468G",
-          "root_used": "49G",
-          "root_free": "395G",
-          "root_use_percent": "12%",
+          "root_used": "209G",
+          "root_free": "236G",
+          "root_use_percent": "47%",
           "devices": [
             {
               "name": "loop0",
@@ -1710,10 +1951,10 @@
               "transport": null,
               "model": null,
               "serial": null,
-              "size_bytes": 196263936,
+              "size_bytes": 195043328,
               "fstype": "squashfs",
               "label": null,
-              "mountpoint": "/snap/chromium/3396",
+              "mountpoint": "/snap/chromium/3444",
               "uuid": null,
               "parent_name": null
             },
@@ -1724,10 +1965,10 @@
               "transport": null,
               "model": null,
               "serial": null,
-              "size_bytes": 193392640,
+              "size_bytes": 197906432,
               "fstype": "squashfs",
               "label": null,
-              "mountpoint": "/snap/chromium/3411",
+              "mountpoint": "/snap/chromium/3459",
               "uuid": null,
               "parent_name": null
             },
@@ -1766,10 +2007,10 @@
               "transport": null,
               "model": null,
               "serial": null,
-              "size_bytes": 70078464,
+              "size_bytes": 70094848,
               "fstype": "squashfs",
               "label": null,
-              "mountpoint": "/snap/core24/1499",
+              "mountpoint": "/snap/core24/1587",
               "uuid": null,
               "parent_name": null
             },
@@ -1780,10 +2021,10 @@
               "transport": null,
               "model": null,
               "serial": null,
-              "size_bytes": 51499008,
+              "size_bytes": 70049792,
               "fstype": "squashfs",
               "label": null,
-              "mountpoint": "/snap/cups/1183",
+              "mountpoint": "/snap/core24/1643",
               "uuid": null,
               "parent_name": null
             },
@@ -1794,10 +2035,10 @@
               "transport": null,
               "model": null,
               "serial": null,
-              "size_bytes": 70094848,
+              "size_bytes": 50229248,
               "fstype": "squashfs",
               "label": null,
-              "mountpoint": "/snap/core24/1587",
+              "mountpoint": "/snap/cups/1206",
               "uuid": null,
               "parent_name": null
             },
@@ -1811,7 +2052,7 @@
               "size_bytes": 51499008,
               "fstype": "squashfs",
               "label": null,
-              "mountpoint": "/snap/cups/1170",
+              "mountpoint": "/snap/cups/1197",
               "uuid": null,
               "parent_name": null
             },
@@ -1822,10 +2063,10 @@
               "transport": null,
               "model": null,
               "serial": null,
-              "size_bytes": 286826496,
+              "size_bytes": 260689920,
               "fstype": "squashfs",
               "label": null,
-              "mountpoint": "/snap/firefox/8054",
+              "mountpoint": "/snap/firefox/8417",
               "uuid": null,
               "parent_name": null
             },
@@ -1836,10 +2077,10 @@
               "transport": null,
               "model": null,
               "serial": null,
-              "size_bytes": 286994432,
+              "size_bytes": 260517888,
               "fstype": "squashfs",
               "label": null,
-              "mountpoint": "/snap/firefox/8107",
+              "mountpoint": "/snap/firefox/8462",
               "uuid": null,
               "parent_name": null
             },
@@ -1878,10 +2119,10 @@
               "transport": null,
               "model": null,
               "serial": null,
-              "size_bytes": 702320640,
+              "size_bytes": 635518976,
               "fstype": "squashfs",
               "label": null,
-              "mountpoint": "/snap/gnome-46-2404/145",
+              "mountpoint": "/snap/gnome-46-2404/153",
               "uuid": null,
               "parent_name": null
             },
@@ -1892,10 +2133,10 @@
               "transport": null,
               "model": null,
               "serial": null,
-              "size_bytes": 635518976,
+              "size_bytes": 702320640,
               "fstype": "squashfs",
               "label": null,
-              "mountpoint": "/snap/gnome-46-2404/153",
+              "mountpoint": "/snap/gnome-46-2404/145",
               "uuid": null,
               "parent_name": null
             },
@@ -1920,10 +2161,10 @@
               "transport": null,
               "model": null,
               "serial": null,
-              "size_bytes": 94220288,
+              "size_bytes": 414167040,
               "fstype": "squashfs",
               "label": null,
-              "mountpoint": "/snap/plexmediaserver/516",
+              "mountpoint": "/snap/mesa-2404/1165",
               "uuid": null,
               "parent_name": null
             },
@@ -1934,10 +2175,10 @@
               "transport": null,
               "model": null,
               "serial": null,
-              "size_bytes": 414167040,
+              "size_bytes": 94130176,
               "fstype": "squashfs",
               "label": null,
-              "mountpoint": "/snap/mesa-2404/1165",
+              "mountpoint": "/snap/plexmediaserver/524",
               "uuid": null,
               "parent_name": null
             },
@@ -1962,10 +2203,10 @@
               "transport": null,
               "model": null,
               "serial": null,
-              "size_bytes": 50421760,
+              "size_bytes": 50716672,
               "fstype": "squashfs",
               "label": null,
-              "mountpoint": "/snap/snapd/25935",
+              "mountpoint": "/snap/snapd/26382",
               "uuid": null,
               "parent_name": null
             },
@@ -1976,10 +2217,10 @@
               "transport": null,
               "model": null,
               "serial": null,
-              "size_bytes": 50716672,
+              "size_bytes": 51654656,
               "fstype": "squashfs",
               "label": null,
-              "mountpoint": "/snap/snapd/26382",
+              "mountpoint": "/snap/snapd/26865",
               "uuid": null,
               "parent_name": null
             },
@@ -2041,24 +2282,177 @@
             }
           ],
           "external_volumes": [],
-          "external_ssd_usage": [],
-          "root_mountpoint": "/"
+          "external_ssd_usage": []
         }
       },
       "observed_state": {
         "reachable": true,
-        "last_probe_at": "2026-04-19T13:57:55.168688+00:00",
-        "load_average": "0.00 0.01 0.00",
-        "uptime": " 13:57:52 up 1 day,  1:41,  2 users,  load average: 0.00, 0.01, 0.00",
+        "last_probe_at": "2026-06-14T14:33:14.424556+00:00",
+        "load_average": "0.09 0.05 0.01",
+        "uptime": " 14:33:12 up 15:41,  1 user,  load average: 0.09, 0.05, 0.01",
         "failed_services": 0,
         "reboot_required": false
       },
       "bootstrap": {
-        "ssh_key_exchange_required": false,
-        "ssh_key_installed": true,
-        "ssh_key_verified": true,
-        "ssh_key_installed_at": "2026-04-12T14:48:20.006238+00:00"
+        "ssh_key_exchange_required": true,
+        "ssh_key_installed": false,
+        "ssh_key_verified": false,
+        "ssh_key_installed_at": null
       },
+      "applications": [
+        {
+          "name": "devhub_e2e",
+          "kind": "docker_container",
+          "manager": "docker",
+          "container_name": "devhub-e2e-keycloak",
+          "image": "quay.io/keycloak/keycloak:26.0",
+          "state": "running",
+          "status_text": "Up 10 days",
+          "display_name": "devhub_e2e",
+          "collapsed_from": [
+            "devhub-e2e-keycloak"
+          ],
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        },
+        {
+          "name": "devhub_example",
+          "kind": "docker_container",
+          "manager": "docker",
+          "container_name": "devhub_example-nginx-1",
+          "image": "nginx:1.27-alpine",
+          "state": "running",
+          "status_text": "Up 8 days (healthy)",
+          "display_name": "devhub_example",
+          "collapsed_from": [
+            "devhub_example-backend-ai-1",
+            "devhub_example-backend-core-1",
+            "devhub_example-db-1",
+            "devhub_example-frontend-1",
+            "devhub_example-keycloak-1",
+            "devhub_example-nginx-1"
+          ],
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        },
+        {
+          "name": "devhub_pr462",
+          "kind": "docker_container",
+          "manager": "docker",
+          "container_name": "devhub-pr462-keycloak",
+          "image": "quay.io/keycloak/keycloak:26.0",
+          "state": "running",
+          "status_text": "Up 3 days",
+          "display_name": "devhub_pr462",
+          "collapsed_from": [
+            "devhub-pr462-keycloak"
+          ],
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        },
+        {
+          "name": "grafana",
+          "kind": "docker_container",
+          "manager": "docker",
+          "container_name": "grafana",
+          "image": "grafana/grafana:latest",
+          "state": "running",
+          "status_text": "Up 3 weeks",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        },
+        {
+          "name": "prometheus",
+          "kind": "docker_container",
+          "manager": "docker",
+          "container_name": "prometheus",
+          "image": "prom/prometheus:latest",
+          "state": "running",
+          "status_text": "Up 3 weeks",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        },
+        {
+          "name": "code-server",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "code-server@yklee.service",
+          "state": "active",
+          "substate": "running",
+          "enabled": true,
+          "description": "code-server",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        },
+        {
+          "name": "docker",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "docker.service",
+          "state": "active",
+          "substate": "running",
+          "enabled": true,
+          "description": "Docker Application Container Engine",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        },
+        {
+          "name": "plexmediaserver",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "snap.plexmediaserver.plexmediaserver.service",
+          "state": "active",
+          "substate": "running",
+          "enabled": true,
+          "description": "Service for snap application plexmediaserver.plexmediaserver",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        },
+        {
+          "name": "postgresql",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "postgresql.service",
+          "state": "active",
+          "substate": "exited",
+          "enabled": true,
+          "description": "PostgreSQL RDBMS",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        },
+        {
+          "name": "tailscale",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "snap.tailscale.tailscaled.service",
+          "state": "active",
+          "substate": "running",
+          "enabled": true,
+          "description": "Service for snap application tailscale.tailscaled",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        }
+      ],
       "services": [],
       "agent_policy": {
         "read_only_actions": [
@@ -2080,8 +2474,548 @@
           "config_change",
           "package_remove"
         ]
+      }
+    },
+    {
+      "name": "yklee-6600H",
+      "role": "general",
+      "environment": "homelab",
+      "platform": "Ubuntu 26.04 LTS",
+      "platform_family": "linux",
+      "tags": [
+        "linux",
+        "ubuntu"
+      ],
+      "registration": {
+        "source": "server_list.json",
+        "completeness": "probed",
+        "required_probe_fields": [
+          "hostname",
+          "os.observed",
+          "os.kernel",
+          "hardware.architecture",
+          "hardware.cpu_model",
+          "hardware.cpu_cores",
+          "hardware.memory_gib",
+          "storage.root_total"
+        ]
+      },
+      "management": {
+        "transport": "ssh",
+        "change_execution": "ansible",
+        "ansible_groups": [
+          "all",
+          "general",
+          "linux",
+          "ubuntu"
+        ],
+        "become": true
+      },
+      "connection": {
+        "host": "192.168.0.122",
+        "user": "yklee",
+        "auth": {
+          "method": "password",
+          "password": "yklee12!",
+          "bootstrap_password": "yklee12!",
+          "ssh_private_key_path": null,
+          "ssh_public_key_path": null,
+          "secret_ref": null,
+          "last_rotated_at": null
+        }
+      },
+      "spec": {
+        "hostname": "yklee-6600H",
+        "os": {
+          "declared": "Ubuntu 26.04 LTS",
+          "observed": "Ubuntu 26.04 LTS",
+          "kernel": "7.0.0-22-generic"
+        },
+        "hardware": {
+          "model_name": "AZW EQ",
+          "model_source": "dmi",
+          "system_vendor": "AZW",
+          "board_name": "EQ",
+          "architecture": "x86_64",
+          "cpu_model": "AMD Ryzen 5 6600H with Radeon Graphics",
+          "cpu_cores": 12,
+          "memory_gib": 11.0,
+          "hw_model": "AZW EQ"
+        },
+        "storage": {
+          "root_mountpoint": "/",
+          "root_total": "468G",
+          "root_used": "68G",
+          "root_free": "377G",
+          "root_use_percent": "16%",
+          "devices": [
+            {
+              "name": "loop0",
+              "path": "/dev/loop0",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 4096,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/bare/5",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop1",
+              "path": "/dev/loop1",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 77574144,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/core22/2411",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop2",
+              "path": "/dev/loop2",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 77549568,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/core22/2292",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop3",
+              "path": "/dev/loop3",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 70094848,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/core24/1587",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop4",
+              "path": "/dev/loop4",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 70049792,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/core24/1643",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop5",
+              "path": "/dev/loop5",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 20602880,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/desktop-security-center/150",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop6",
+              "path": "/dev/loop6",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 20930560,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/desktop-security-center/151",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop7",
+              "path": "/dev/loop7",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 260603904,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/firefox/8387",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop8",
+              "path": "/dev/loop8",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 260689920,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/firefox/8417",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop9",
+              "path": "/dev/loop9",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 19386368,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/firmware-updater/210",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop10",
+              "path": "/dev/loop10",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 17301504,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/firmware-updater/226",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop11",
+              "path": "/dev/loop11",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 557187072,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/gnome-42-2204/247",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop12",
+              "path": "/dev/loop12",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 635518976,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/gnome-46-2404/153",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop13",
+              "path": "/dev/loop13",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 96141312,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/gtk-common-themes/1535",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop14",
+              "path": "/dev/loop14",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 414167040,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/mesa-2404/1165",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop15",
+              "path": "/dev/loop15",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 19738624,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/prompting-client/204",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop16",
+              "path": "/dev/loop16",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 19746816,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/prompting-client/222",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop17",
+              "path": "/dev/loop17",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 306229248,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/retroarch/3843",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop18",
+              "path": "/dev/loop18",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 16326656,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/snap-store/1338",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop19",
+              "path": "/dev/loop19",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 16449536,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/snap-store/1367",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop20",
+              "path": "/dev/loop20",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 50421760,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/snapd/25935",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop21",
+              "path": "/dev/loop21",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 51654656,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/snapd/26865",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop22",
+              "path": "/dev/loop22",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 589824,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/snapd-desktop-integration/343",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "loop23",
+              "path": "/dev/loop23",
+              "type": "loop",
+              "transport": null,
+              "model": null,
+              "serial": null,
+              "size_bytes": 593920,
+              "fstype": "squashfs",
+              "label": null,
+              "mountpoint": "/snap/snapd-desktop-integration/361",
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "sda",
+              "path": "/dev/sda",
+              "type": "disk",
+              "transport": "usb",
+              "model": "4BAY H/W RAID10",
+              "serial": "HVNYTNJ252WT8BHEAYQR",
+              "size_bytes": 4000694927360,
+              "fstype": null,
+              "label": null,
+              "mountpoint": null,
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "sda1",
+              "path": "/dev/sda1",
+              "type": "part",
+              "transport": "usb",
+              "model": "4BAY H/W RAID10",
+              "serial": "HVNYTNJ252WT8BHEAYQR",
+              "size_bytes": 16759808,
+              "fstype": null,
+              "label": null,
+              "mountpoint": null,
+              "uuid": null,
+              "parent_name": "sda"
+            },
+            {
+              "name": "sda2",
+              "path": "/dev/sda2",
+              "type": "part",
+              "transport": "usb",
+              "model": "4BAY H/W RAID10",
+              "serial": "HVNYTNJ252WT8BHEAYQR",
+              "size_bytes": 4000676052992,
+              "fstype": "ntfs",
+              "label": "RAID10_4TB",
+              "mountpoint": "/run/media/yklee/RAID10_4TB",
+              "uuid": "D8BA57E5BA57BF26",
+              "parent_name": "sda"
+            },
+            {
+              "name": "nvme0n1",
+              "path": "/dev/nvme0n1",
+              "type": "disk",
+              "transport": "nvme",
+              "model": "512GB SSD",
+              "serial": "MQ18B35504351",
+              "size_bytes": 512110190592,
+              "fstype": null,
+              "label": null,
+              "mountpoint": null,
+              "uuid": null,
+              "parent_name": null
+            },
+            {
+              "name": "nvme0n1p1",
+              "path": "/dev/nvme0n1p1",
+              "type": "part",
+              "transport": "nvme",
+              "model": "512GB SSD",
+              "serial": "MQ18B35504351",
+              "size_bytes": 1127219200,
+              "fstype": "vfat",
+              "label": null,
+              "mountpoint": "/boot/efi",
+              "uuid": "EE38-11AA",
+              "parent_name": "nvme0n1"
+            },
+            {
+              "name": "nvme0n1p2",
+              "path": "/dev/nvme0n1p2",
+              "type": "part",
+              "transport": "nvme",
+              "model": "512GB SSD",
+              "serial": "MQ18B35504351",
+              "size_bytes": 510980521984,
+              "fstype": "ext4",
+              "label": null,
+              "mountpoint": "/",
+              "uuid": "bf4e33fb-4fa8-487a-ab43-0be7ebd9d0de",
+              "parent_name": "nvme0n1"
+            }
+          ],
+          "external_volumes": [
+            {
+              "name": "sda2",
+              "path": "/dev/sda2",
+              "transport": "usb",
+              "model": "4BAY H/W RAID10",
+              "serial": "HVNYTNJ252WT8BHEAYQR",
+              "size_bytes": 4000676052992,
+              "fstype": "ntfs",
+              "label": "RAID10_4TB",
+              "mountpoint": "/run/media/yklee/RAID10_4TB",
+              "uuid": "D8BA57E5BA57BF26",
+              "parent_name": "sda"
+            }
+          ],
+          "external_ssd_usage": []
+        }
+      },
+      "observed_state": {
+        "reachable": true,
+        "last_probe_at": "2026-06-14T14:33:14.424556+00:00",
+        "load_average": "0.01 0.01 0.00",
+        "uptime": " 23:33:12 up 15:40,  2 users,  load average: 0.01, 0.01, 0.00",
+        "failed_services": 0,
+        "reboot_required": false
+      },
+      "bootstrap": {
+        "ssh_key_exchange_required": true,
+        "ssh_key_installed": false,
+        "ssh_key_verified": false,
+        "ssh_key_installed_at": null
       },
       "applications": [
+        {
+          "name": "retroassembly",
+          "kind": "docker_container",
+          "manager": "docker",
+          "container_name": "retroassembly",
+          "image": "arianrhodsandlot/retroassembly",
+          "state": "running",
+          "status_text": "Up 45 hours",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        },
         {
           "name": "code-server",
           "kind": "systemd_service",
@@ -2093,7 +3027,21 @@
           "description": "code-server",
           "discovery": {
             "source": "probe",
-            "last_seen_at": "2026-04-18T12:07:40.330870+00:00"
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        },
+        {
+          "name": "coder",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "coder.service",
+          "state": "active",
+          "substate": "running",
+          "enabled": true,
+          "description": "Coder",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
           }
         },
         {
@@ -2107,44 +3055,53 @@
           "description": "Docker Application Container Engine",
           "discovery": {
             "source": "probe",
-            "last_seen_at": "2026-04-18T12:07:40.330870+00:00"
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
           }
         },
         {
-          "name": "plexmediaserver",
+          "name": "tailscaled",
           "kind": "systemd_service",
           "manager": "systemd",
-          "unit": "snap.plexmediaserver.plexmediaserver.service",
+          "unit": "tailscaled.service",
           "state": "active",
           "substate": "running",
           "enabled": true,
-          "description": "Service for snap application plexmediaserver.plexmediaserver",
+          "description": "Tailscale node agent",
           "discovery": {
             "source": "probe",
-            "last_seen_at": "2026-04-18T12:07:40.330870+00:00"
-          }
-        },
-        {
-          "name": "tailscale",
-          "kind": "systemd_service",
-          "manager": "systemd",
-          "unit": "snap.tailscale.tailscaled.service",
-          "state": "active",
-          "substate": "running",
-          "enabled": true,
-          "description": "Service for snap application tailscale.tailscaled",
-          "discovery": {
-            "source": "probe",
-            "last_seen_at": "2026-04-18T12:07:40.330870+00:00"
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
           }
         }
-      ]
+      ],
+      "services": [],
+      "agent_policy": {
+        "read_only_actions": [
+          "health_check",
+          "disk_check",
+          "log_review",
+          "spec_probe"
+        ],
+        "allowed_actions": [
+          "health_check",
+          "package_update",
+          "service_restart",
+          "disk_check",
+          "log_review"
+        ],
+        "change_path": "ansible",
+        "requires_approval": [
+          "reboot",
+          "config_change",
+          "package_remove"
+        ]
+      }
     },
     {
       "name": "yklee-n5095",
       "role": "general",
       "environment": "homelab",
       "platform": "Ubuntu 24.04.4 LTS",
+      "platform_family": "linux",
       "tags": [
         "intel_n5095",
         "linux",
@@ -2180,13 +3137,13 @@
         "host": "192.168.0.38",
         "user": "yklee",
         "auth": {
-          "method": "ssh_key",
-          "password": null,
-          "bootstrap_password": null,
-          "ssh_private_key_path": "/Users/yklee/.ssh/id_ed25519",
-          "ssh_public_key_path": "/Users/yklee/.ssh/id_ed25519.pub",
+          "method": "password",
+          "password": "yklee12!",
+          "bootstrap_password": "yklee12!",
+          "ssh_private_key_path": null,
+          "ssh_public_key_path": null,
           "secret_ref": null,
-          "last_rotated_at": "2026-04-12T14:48:20.006238+00:00"
+          "last_rotated_at": null
         }
       },
       "spec": {
@@ -2194,20 +3151,21 @@
         "os": {
           "declared": "Ubuntu 24.04.4 LTS",
           "observed": "Ubuntu 24.04.4 LTS",
-          "kernel": "6.8.0-110-generic"
+          "kernel": "6.8.0-124-generic"
         },
         "hardware": {
+          "model_name": "Intel Corporation Jasper Lake Client Platform (JSL MRD)",
+          "model_source": "dmi",
+          "system_vendor": "Intel Corporation",
+          "board_name": "JSL MRD",
           "architecture": "x86_64",
           "cpu_model": "Intel(R) Celeron(R) N5095 @ 2.00GHz",
           "cpu_cores": 4,
           "memory_gib": 7.6,
-          "hw_model": "Intel Corporation Jasper Lake Client Platform (JSL MRD)",
-          "model_name": "Intel Corporation Jasper Lake Client Platform (JSL MRD)",
-          "model_source": "dmi",
-          "system_vendor": "Intel Corporation",
-          "board_name": "JSL MRD"
+          "hw_model": "Intel Corporation Jasper Lake Client Platform (JSL MRD)"
         },
         "storage": {
+          "root_mountpoint": "/",
           "root_total": "233G",
           "root_used": "14G",
           "root_free": "208G",
@@ -2313,47 +3271,52 @@
               "parent_name": "sdb"
             }
           ],
-          "external_ssd_usage": [],
-          "root_mountpoint": "/"
+          "external_ssd_usage": []
         }
       },
       "observed_state": {
         "reachable": true,
-        "last_probe_at": "2026-04-19T13:57:55.168688+00:00",
-        "load_average": "0.01 0.03 0.00",
-        "uptime": " 13:57:53 up 1 day,  1:45,  1 user,  load average: 0.01, 0.03, 0.00",
+        "last_probe_at": "2026-06-14T14:33:14.424556+00:00",
+        "load_average": "0.01 0.08 0.11",
+        "uptime": " 14:33:14 up 13 min,  1 user,  load average: 0.01, 0.08, 0.11",
         "failed_services": 0,
         "reboot_required": false
       },
       "bootstrap": {
-        "ssh_key_exchange_required": false,
-        "ssh_key_installed": true,
-        "ssh_key_verified": true,
-        "ssh_key_installed_at": "2026-04-12T14:48:20.006238+00:00"
-      },
-      "services": [],
-      "agent_policy": {
-        "read_only_actions": [
-          "health_check",
-          "disk_check",
-          "log_review",
-          "spec_probe"
-        ],
-        "allowed_actions": [
-          "health_check",
-          "package_update",
-          "service_restart",
-          "disk_check",
-          "log_review"
-        ],
-        "change_path": "ansible",
-        "requires_approval": [
-          "reboot",
-          "config_change",
-          "package_remove"
-        ]
+        "ssh_key_exchange_required": true,
+        "ssh_key_installed": false,
+        "ssh_key_verified": false,
+        "ssh_key_installed_at": null
       },
       "applications": [
+        {
+          "name": "docker",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "docker.service",
+          "state": "active",
+          "substate": "running",
+          "enabled": true,
+          "description": "Docker Application Container Engine",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        },
+        {
+          "name": "postgresql",
+          "kind": "systemd_service",
+          "manager": "systemd",
+          "unit": "postgresql.service",
+          "state": "active",
+          "substate": "exited",
+          "enabled": true,
+          "description": "PostgreSQL RDBMS",
+          "discovery": {
+            "source": "probe",
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
+          }
+        },
         {
           "name": "tailscaled",
           "kind": "systemd_service",
@@ -2365,250 +3328,10 @@
           "description": "Tailscale node agent",
           "discovery": {
             "source": "probe",
-            "last_seen_at": "2026-04-18T12:07:40.330870+00:00"
+            "last_seen_at": "2026-06-05T12:15:56.218083+00:00"
           }
         }
-      ]
-    },
-    {
-      "name": "bazzite",
-      "role": "lab",
-      "environment": "homelab",
-      "platform": "Bazzite",
-      "tags": [
-        "linux",
-        "bazzite",
-        "retro",
-        "fedora_family"
       ],
-      "registration": {
-        "source": "server_list.json",
-        "completeness": "probed",
-        "required_probe_fields": [
-          "hostname",
-          "os.observed",
-          "os.kernel",
-          "hardware.architecture",
-          "hardware.cpu_model",
-          "hardware.cpu_cores",
-          "hardware.memory_gib",
-          "storage.root_total"
-        ],
-        "notes": [
-          "Host reinstalled with a new OS",
-          "Renamed to match observed hostname",
-          "Password bootstrap credentials refreshed"
-        ]
-      },
-      "management": {
-        "transport": "ssh",
-        "change_execution": "ansible",
-        "ansible_groups": [
-          "all",
-          "bazzite",
-          "fedora_family",
-          "lab",
-          "linux",
-          "retro"
-        ],
-        "become": true
-      },
-      "connection": {
-        "host": "192.168.0.122",
-        "user": "yklee",
-        "auth": {
-          "method": "ssh_key",
-          "password": null,
-          "bootstrap_password": null,
-          "ssh_private_key_path": "/Users/yklee/.ssh/id_ed25519",
-          "ssh_public_key_path": "/Users/yklee/.ssh/id_ed25519.pub",
-          "secret_ref": null,
-          "last_rotated_at": "2026-04-16T13:22:58.710325+00:00"
-        }
-      },
-      "spec": {
-        "hostname": "bazzite",
-        "os": {
-          "declared": "Bazzite",
-          "observed": "Bazzite",
-          "kernel": "6.17.7-ba29.fc43.x86_64"
-        },
-        "hardware": {
-          "architecture": "x86_64",
-          "cpu_model": "AMD Ryzen 5 6600H with Radeon Graphics",
-          "cpu_cores": 12,
-          "memory_gib": 11.4,
-          "hw_model": "AZW EQ",
-          "model_name": "AZW EQ",
-          "model_source": "dmi",
-          "system_vendor": "AZW",
-          "board_name": "EQ"
-        },
-        "storage": {
-          "root_total": "475G",
-          "root_used": "47G",
-          "root_free": "427G",
-          "root_use_percent": "10%",
-          "devices": [
-            {
-              "name": "sda",
-              "path": "/dev/sda",
-              "type": "disk",
-              "transport": "usb",
-              "model": "4BAY H/W RAID10",
-              "serial": "HVNYTNJ252WT8BHEAYQR",
-              "size_bytes": 4000694927360,
-              "fstype": null,
-              "label": null,
-              "mountpoint": null,
-              "uuid": null,
-              "parent_name": null
-            },
-            {
-              "name": "sda1",
-              "path": "/dev/sda1",
-              "type": "part",
-              "transport": "usb",
-              "model": "4BAY H/W RAID10",
-              "serial": "HVNYTNJ252WT8BHEAYQR",
-              "size_bytes": 16759808,
-              "fstype": null,
-              "label": null,
-              "mountpoint": null,
-              "uuid": null,
-              "parent_name": "sda"
-            },
-            {
-              "name": "sda2",
-              "path": "/dev/sda2",
-              "type": "part",
-              "transport": "usb",
-              "model": "4BAY H/W RAID10",
-              "serial": "HVNYTNJ252WT8BHEAYQR",
-              "size_bytes": 4000676052992,
-              "fstype": "ntfs",
-              "label": "RAID10_4TB",
-              "mountpoint": null,
-              "uuid": "D8BA57E5BA57BF26",
-              "parent_name": "sda"
-            },
-            {
-              "name": "zram0",
-              "path": "/dev/zram0",
-              "type": "disk",
-              "transport": null,
-              "model": null,
-              "serial": null,
-              "size_bytes": 6146752512,
-              "fstype": "swap",
-              "label": "zram0",
-              "mountpoint": "[SWAP]",
-              "uuid": "400ee0df-42b2-4b1d-b36d-3c5355142f7c",
-              "parent_name": null
-            },
-            {
-              "name": "nvme0n1",
-              "path": "/dev/nvme0n1",
-              "type": "disk",
-              "transport": "nvme",
-              "model": "512GB SSD",
-              "serial": "MQ18B35504351",
-              "size_bytes": 512110190592,
-              "fstype": null,
-              "label": null,
-              "mountpoint": null,
-              "uuid": null,
-              "parent_name": null
-            },
-            {
-              "name": "nvme0n1p1",
-              "path": "/dev/nvme0n1p1",
-              "type": "part",
-              "transport": "nvme",
-              "model": "512GB SSD",
-              "serial": "MQ18B35504351",
-              "size_bytes": 629145600,
-              "fstype": "vfat",
-              "label": null,
-              "mountpoint": "/boot/efi",
-              "uuid": "3BB0-9E8D",
-              "parent_name": "nvme0n1"
-            },
-            {
-              "name": "nvme0n1p2",
-              "path": "/dev/nvme0n1p2",
-              "type": "part",
-              "transport": "nvme",
-              "model": "512GB SSD",
-              "serial": "MQ18B35504351",
-              "size_bytes": 2147483648,
-              "fstype": "ext4",
-              "label": "bazzite_xboot",
-              "mountpoint": "/boot",
-              "uuid": "af890256-6a30-447c-893d-2e146fd493ed",
-              "parent_name": "nvme0n1"
-            },
-            {
-              "name": "nvme0n1p3",
-              "path": "/dev/nvme0n1p3",
-              "type": "part",
-              "transport": "nvme",
-              "model": "512GB SSD",
-              "serial": "MQ18B35504351",
-              "size_bytes": 509332160512,
-              "fstype": "btrfs",
-              "label": "bazzite",
-              "mountpoint": "/var/home",
-              "uuid": "62192a2e-beb1-40b5-ba2d-a09535750c6b",
-              "parent_name": "nvme0n1"
-            }
-          ],
-          "external_volumes": [
-            {
-              "name": "sda2",
-              "path": "/dev/sda2",
-              "transport": "usb",
-              "model": "4BAY H/W RAID10",
-              "serial": "HVNYTNJ252WT8BHEAYQR",
-              "size_bytes": 4000676052992,
-              "fstype": "ntfs",
-              "label": "RAID10_4TB",
-              "mountpoint": null,
-              "uuid": "D8BA57E5BA57BF26",
-              "parent_name": "sda"
-            },
-            {
-              "name": "nvme0n1p3",
-              "path": "/dev/nvme0n1p3",
-              "transport": "nvme",
-              "model": "512GB SSD",
-              "serial": "MQ18B35504351",
-              "size_bytes": 509332160512,
-              "fstype": "btrfs",
-              "label": "bazzite",
-              "mountpoint": "/var/home",
-              "uuid": "62192a2e-beb1-40b5-ba2d-a09535750c6b",
-              "parent_name": "nvme0n1"
-            }
-          ],
-          "external_ssd_usage": [],
-          "root_mountpoint": "/sysroot"
-        }
-      },
-      "observed_state": {
-        "reachable": true,
-        "last_probe_at": "2026-04-19T13:57:55.168688+00:00",
-        "load_average": "0.03 0.03 0.00",
-        "uptime": " 22:57:54 up 1 day, 22:38,  3 users,  load average: 0.03, 0.03, 0.00",
-        "failed_services": 0,
-        "reboot_required": false
-      },
-      "bootstrap": {
-        "ssh_key_exchange_required": false,
-        "ssh_key_installed": true,
-        "ssh_key_verified": true,
-        "ssh_key_installed_at": "2026-04-16T13:22:58.710325+00:00"
-      },
       "services": [],
       "agent_policy": {
         "read_only_actions": [
@@ -2630,139 +3353,7 @@
           "config_change",
           "package_remove"
         ]
-      },
-      "applications": []
-    },
-    {
-      "name": "macmini-103",
-      "role": "general",
-      "environment": "homelab",
-      "platform": "macOS (draft)",
-      "platform_family": "macos",
-      "tags": [
-        "apple",
-        "llm_backend",
-        "macos"
-      ],
-      "registration": {
-        "source": "server_list.json",
-        "completeness": "draft",
-        "required_probe_fields": [
-          "hostname",
-          "os.observed",
-          "os.kernel",
-          "hardware.architecture",
-          "hardware.cpu_model",
-          "hardware.cpu_cores",
-          "hardware.memory_gib",
-          "storage.root_total"
-        ],
-        "notes": [
-          "SSH not enabled yet",
-          "macOS support path reserved",
-          "Initial registration from IP only",
-          "Observed with multiple network addresses",
-          "Primary IP: 192.168.0.101",
-          "Known additional IP: 192.168.0.103",
-          "Planned role: LLM inference backend for OpenClaw",
-          "Expected to expose local model API on internal network",
-          "LM Studio installed with models downloaded",
-          "No post-install server/network settings confirmed yet"
-        ]
-      },
-      "management": {
-        "transport": "ssh",
-        "change_execution": "ansible",
-        "ansible_groups": [
-          "all",
-          "apple",
-          "general",
-          "llm_backend",
-          "macos"
-        ],
-        "become": false
-      },
-      "connection": {
-        "host": "192.168.0.101",
-        "aliases": [
-          "192.168.0.103"
-        ],
-        "user": "",
-        "auth": {
-          "method": "pending",
-          "password": null,
-          "bootstrap_password": null,
-          "ssh_private_key_path": null,
-          "ssh_public_key_path": null,
-          "secret_ref": null,
-          "last_rotated_at": null
-        }
-      },
-      "spec": {
-        "hostname": null,
-        "os": {
-          "declared": "macOS (draft)",
-          "observed": null,
-          "kernel": null
-        },
-        "hardware": {
-          "model_name": "Mac mini (unverified)",
-          "model_source": "draft",
-          "system_vendor": "Apple",
-          "board_name": null,
-          "architecture": null,
-          "cpu_model": null,
-          "cpu_cores": null,
-          "memory_gib": null,
-          "hw_model": "Mac mini (unverified)"
-        },
-        "storage": {
-          "root_total": null,
-          "root_used": null,
-          "root_free": null,
-          "root_use_percent": null,
-          "devices": [],
-          "external_volumes": [],
-          "external_ssd_usage": []
-        }
-      },
-      "observed_state": {
-        "reachable": false,
-        "last_probe_at": "2026-04-19T13:57:55.168688+00:00",
-        "load_average": null,
-        "uptime": null,
-        "failed_services": null,
-        "reboot_required": null
-      },
-      "bootstrap": {
-        "ssh_key_exchange_required": true,
-        "ssh_key_installed": false,
-        "ssh_key_verified": false,
-        "ssh_key_installed_at": null
-      },
-      "services": [],
-      "agent_policy": {
-        "read_only_actions": [
-          "health_check",
-          "disk_check",
-          "log_review",
-          "spec_probe"
-        ],
-        "allowed_actions": [
-          "health_check",
-          "package_update",
-          "service_restart",
-          "disk_check",
-          "log_review"
-        ],
-        "change_path": "ansible",
-        "requires_approval": [
-          "reboot",
-          "config_change",
-          "package_remove"
-        ]
-      },
-      "applications": []
+      }
     }
   ]
 }

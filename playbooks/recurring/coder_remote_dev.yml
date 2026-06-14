@@ -1,0 +1,211 @@
+---
+- name: Provision Coder remote development host
+  hosts: "{{ coder_target | default('yklee-6600H') }}"
+  become: "{{ not (coder_sudo_rs_mode | default(false) | bool) }}"
+  gather_facts: false
+  vars:
+    coder_run_user: "{{ ansible_user }}"
+    coder_listen_port: "{{ coder_listen_port | default(7080) }}"
+    coder_data_dir: "{{ coder_data_dir | default('/var/lib/coder') }}"
+    coder_workspace_root: "{{ coder_workspace_root | default('/srv/coder-workspaces') }}"
+    coder_tailscale_https_port: "{{ coder_tailscale_https_port | default(443) }}"
+    coder_binary_path: "/usr/bin/coder"
+  tasks:
+    - name: Ensure sudo password provided for sudo-rs mode
+      ansible.builtin.assert:
+        that:
+          - ansible_become_password is defined
+          - ansible_become_password | length > 0
+        fail_msg: "Pass -e ansible_become_password=<password> when coder_sudo_rs_mode=true"
+      when: coder_sudo_rs_mode | default(false) | bool
+
+    - name: Ensure apt prerequisites are present (standard become path)
+      ansible.builtin.apt:
+        name:
+          - curl
+          - ca-certificates
+          - git
+          - build-essential
+        state: present
+        update_cache: true
+      when: not (coder_sudo_rs_mode | default(false) | bool)
+
+    - name: Ensure apt prerequisites are present (sudo-rs path)
+      ansible.builtin.shell: |
+        printf '%s\n' {{ ansible_become_password | quote }} \
+        | sudo -S -p "[sudo via ansible] password:" DEBIAN_FRONTEND=noninteractive apt-get update
+        printf '%s\n' {{ ansible_become_password | quote }} \
+        | sudo -S -p "[sudo via ansible] password:" DEBIAN_FRONTEND=noninteractive apt-get install -y curl ca-certificates git build-essential
+      when: coder_sudo_rs_mode | default(false) | bool
+
+    - name: Check whether Coder is already installed
+      ansible.builtin.stat:
+        path: "{{ coder_binary_path }}"
+      register: coder_binary
+
+    - name: Install Coder (standard become path)
+      ansible.builtin.shell: |
+        set -euo pipefail
+        curl -fsSL https://coder.com/install.sh | sh
+      args:
+        executable: /bin/bash
+      when:
+        - not (coder_sudo_rs_mode | default(false) | bool)
+        - not coder_binary.stat.exists
+
+    - name: Install Coder (sudo-rs path)
+      ansible.builtin.shell: |
+        set -euo pipefail
+        curl -fsSL https://coder.com/install.sh -o /tmp/coder-install.sh
+        printf '%s\n' {{ ansible_become_password | quote }} \
+        | sudo -S -p "[sudo via ansible] password:" sh /tmp/coder-install.sh
+      args:
+        executable: /bin/bash
+      when:
+        - coder_sudo_rs_mode | default(false) | bool
+        - not coder_binary.stat.exists
+
+    - name: Ensure coder data directory exists (standard become path)
+      ansible.builtin.file:
+        path: "{{ coder_data_dir }}"
+        state: directory
+        owner: "{{ coder_run_user }}"
+        group: "{{ coder_run_user }}"
+        mode: "0750"
+      when: not (coder_sudo_rs_mode | default(false) | bool)
+
+    - name: Ensure coder workspace root exists (standard become path)
+      ansible.builtin.file:
+        path: "{{ coder_workspace_root }}"
+        state: directory
+        owner: "{{ coder_run_user }}"
+        group: "{{ coder_run_user }}"
+        mode: "0775"
+      when: not (coder_sudo_rs_mode | default(false) | bool)
+
+    - name: Ensure coder directories exist (sudo-rs path)
+      ansible.builtin.shell: |
+        printf '%s\n' {{ ansible_become_password | quote }} | sudo -S -p "[sudo via ansible] password:" mkdir -p {{ coder_data_dir | quote }} {{ coder_workspace_root | quote }}
+        printf '%s\n' {{ ansible_become_password | quote }} | sudo -S -p "[sudo via ansible] password:" chmod 0750 {{ coder_data_dir | quote }}
+        printf '%s\n' {{ ansible_become_password | quote }} | sudo -S -p "[sudo via ansible] password:" chmod 0775 {{ coder_workspace_root | quote }}
+        printf '%s\n' {{ ansible_become_password | quote }} | sudo -S -p "[sudo via ansible] password:" chown {{ coder_run_user | quote }}:{{ coder_run_user | quote }} {{ coder_data_dir | quote }} {{ coder_workspace_root | quote }}
+      when: coder_sudo_rs_mode | default(false) | bool
+
+    - name: Install coder systemd service unit (standard become path)
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/coder.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Coder
+          After=network.target
+
+          [Service]
+          Type=simple
+          User={{ coder_run_user }}
+          Group={{ coder_run_user }}
+          ExecStart={{ coder_binary_path }} server
+          Restart=always
+          RestartSec=5
+          Environment=CODER_HTTP_ADDRESS=127.0.0.1:{{ coder_listen_port }}
+          Environment=CODER_PROVISIONER_DAEMONS=1
+          Environment=CODER_WORKSPACE_ROOT={{ coder_workspace_root }}
+          WorkingDirectory={{ coder_data_dir }}
+          LimitNOFILE=1048576
+
+          [Install]
+          WantedBy=multi-user.target
+      register: coder_service_unit_standard
+      when: not (coder_sudo_rs_mode | default(false) | bool)
+
+    - name: Install coder systemd service unit (sudo-rs path)
+      ansible.builtin.shell: |
+        cat <<'EOF' >/tmp/coder.service
+        [Unit]
+        Description=Coder
+        After=network.target
+
+        [Service]
+        Type=simple
+        User={{ coder_run_user }}
+        Group={{ coder_run_user }}
+        ExecStart={{ coder_binary_path }} server
+        Restart=always
+        RestartSec=5
+        Environment=CODER_HTTP_ADDRESS=127.0.0.1:{{ coder_listen_port }}
+        Environment=CODER_PROVISIONER_DAEMONS=1
+        Environment=CODER_WORKSPACE_ROOT={{ coder_workspace_root }}
+        WorkingDirectory={{ coder_data_dir }}
+        LimitNOFILE=1048576
+
+        [Install]
+        WantedBy=multi-user.target
+        EOF
+        printf '%s\n' {{ ansible_become_password | quote }} | sudo -S -p "[sudo via ansible] password:" install -m 0644 /tmp/coder.service /etc/systemd/system/coder.service
+      register: coder_service_unit_sudo_rs
+      changed_when: true
+      when: coder_sudo_rs_mode | default(false) | bool
+
+    - name: Reload and enable coder service (standard become path)
+      ansible.builtin.systemd:
+        daemon_reload: true
+        name: coder
+        enabled: true
+        state: restarted
+      when: not (coder_sudo_rs_mode | default(false) | bool)
+
+    - name: Reload and enable coder service (sudo-rs path)
+      ansible.builtin.shell: |
+        printf '%s\n' {{ ansible_become_password | quote }} | sudo -S -p "[sudo via ansible] password:" systemctl daemon-reload
+        printf '%s\n' {{ ansible_become_password | quote }} | sudo -S -p "[sudo via ansible] password:" systemctl enable --now coder
+        printf '%s\n' {{ ansible_become_password | quote }} | sudo -S -p "[sudo via ansible] password:" systemctl restart coder
+      when: coder_sudo_rs_mode | default(false) | bool
+
+    - name: Ensure tailscaled is running (standard become path)
+      ansible.builtin.service:
+        name: tailscaled
+        enabled: true
+        state: started
+      when: not (coder_sudo_rs_mode | default(false) | bool)
+
+    - name: Ensure tailscaled is running (sudo-rs path)
+      ansible.builtin.shell: |
+        printf '%s\n' {{ ansible_become_password | quote }} | sudo -S -p "[sudo via ansible] password:" systemctl enable --now tailscaled
+      when: coder_sudo_rs_mode | default(false) | bool
+
+    - name: Publish coder via Tailscale Serve HTTPS (standard become path)
+      ansible.builtin.command:
+        argv:
+          - tailscale
+          - serve
+          - --yes
+          - --bg
+          - --https={{ coder_tailscale_https_port }}
+          - localhost:{{ coder_listen_port }}
+      register: coder_tailscale_serve_standard
+      changed_when: coder_tailscale_serve_standard.rc == 0
+      when: not (coder_sudo_rs_mode | default(false) | bool)
+
+    - name: Publish coder via Tailscale Serve HTTPS (sudo-rs path)
+      ansible.builtin.shell: |
+        timeout 20 sh -lc "printf '%s\n' {{ ansible_become_password | quote }} | sudo -S -p '' sh -c 'tailscale serve --yes --bg --https={{ coder_tailscale_https_port }} localhost:{{ coder_listen_port }} </dev/null'"
+      register: coder_tailscale_serve_sudo_rs
+      failed_when: coder_tailscale_serve_sudo_rs.rc not in [0, 124]
+      changed_when: coder_tailscale_serve_sudo_rs.rc == 0 and ('Serve is not enabled on your tailnet.' not in (coder_tailscale_serve_sudo_rs.stdout | default('')))
+      when: coder_sudo_rs_mode | default(false) | bool
+
+    - name: Read tailscale serve status (sudo-rs path)
+      ansible.builtin.shell: |
+        printf '%s\n' {{ ansible_become_password | quote }} \
+        | sudo -S -p '' tailscale serve status
+      register: coder_tailscale_serve_status_sudo_rs
+      changed_when: false
+      when: coder_sudo_rs_mode | default(false) | bool
+
+    - name: Show access and bootstrap notes
+      ansible.builtin.debug:
+        msg:
+          - "Coder is bound to localhost:{{ coder_listen_port }} and published through Tailscale Serve HTTPS."
+          - "Serve status: {{ coder_tailscale_serve_status_sudo_rs.stdout | default('check tailscale serve status') }}"
+          - "Run 'tailscale serve status' on the host to confirm the published URL."
+          - "Complete initial Coder admin bootstrap from a client already joined to your tailnet."

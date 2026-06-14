@@ -1,0 +1,64 @@
+---
+- name: Install code-server on yklee-6600H using sudo-rs compatible flow
+  hosts: yklee-6600H
+  become: false
+  gather_facts: false
+  vars:
+    code_server_user: yklee
+    code_server_port: 13337
+  tasks:
+    - name: Require sudo password for sudo-rs compatible execution
+      ansible.builtin.assert:
+        that:
+          - ansible_become_password is defined
+          - ansible_become_password | length > 0
+        fail_msg: "Pass -e ansible_become_password=<password>"
+
+    - name: Install code-server with official installer when absent
+      ansible.builtin.shell: |
+        set -euo pipefail
+        if ! command -v code-server >/dev/null 2>&1; then
+          curl -fsSL https://code-server.dev/install.sh -o /tmp/install-code-server.sh
+          printf '%s\n' {{ ansible_become_password | quote }} \
+          | sudo -S -p "[sudo via ansible] password:" sh /tmp/install-code-server.sh
+        fi
+      args:
+        executable: /bin/bash
+
+    - name: Ensure code-server user config directory exists
+      ansible.builtin.shell: |
+        set -euo pipefail
+        printf '%s\n' {{ ansible_become_password | quote }} \
+        | sudo -S -p "[sudo via ansible] password:" -u {{ code_server_user | quote }} mkdir -p /home/{{ code_server_user }}/.config/code-server
+      args:
+        executable: /bin/bash
+
+    - name: Configure code-server to bind localhost only
+      ansible.builtin.shell: |
+        cat <<'EOF' >/tmp/code-server-config.yaml
+        bind-addr: 127.0.0.1:{{ code_server_port }}
+        auth: password
+        password: {{ (code_server_password | default(ansible_become_password)) | to_json }}
+        cert: false
+        EOF
+        printf '%s\n' {{ ansible_become_password | quote }} \
+        | sudo -S -p "[sudo via ansible] password:" install -m 0600 -o {{ code_server_user | quote }} -g {{ code_server_user | quote }} /tmp/code-server-config.yaml /home/{{ code_server_user }}/.config/code-server/config.yaml
+      changed_when: true
+
+    - name: Enable and restart code-server system service
+      ansible.builtin.shell: |
+        set -euo pipefail
+        printf '%s\n' {{ ansible_become_password | quote }} \
+        | sudo -S -p "[sudo via ansible] password:" systemctl daemon-reload
+        printf '%s\n' {{ ansible_become_password | quote }} \
+        | sudo -S -p "[sudo via ansible] password:" systemctl enable --now code-server@{{ code_server_user }}
+        printf '%s\n' {{ ansible_become_password | quote }} \
+        | sudo -S -p "[sudo via ansible] password:" systemctl restart code-server@{{ code_server_user }}
+      args:
+        executable: /bin/bash
+
+    - name: Show code-server status command hint
+      ansible.builtin.debug:
+        msg:
+          - "Check with: sudo systemctl status code-server@{{ code_server_user }} --no-pager"
+          - "Local endpoint: http://127.0.0.1:{{ code_server_port }}"

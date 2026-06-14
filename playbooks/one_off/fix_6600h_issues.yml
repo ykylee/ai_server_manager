@@ -1,0 +1,38 @@
+---
+- name: Fix yklee-6600H issues
+  hosts: yklee-6600H
+  become: false
+  gather_facts: false
+  vars:
+    ansible_become: false
+  tasks:
+    - name: Require a sudo password for sudo-rs compatible execution
+      ansible.builtin.assert:
+        that:
+          - ansible_become_password is defined
+          - ansible_become_password | length > 0
+        fail_msg: "Pass -e ansible_become_password=<password>"
+
+    - name: Remove redundant cloud-init-base logrotate config
+      ansible.builtin.shell: |
+        printf '%s\n' {{ ansible_become_password | quote }} | sudo -S -p "[sudo via ansible] password:" rm -f /etc/logrotate.d/cloud-init-base
+      changed_when: true
+
+    - name: Run logrotate to verify
+      ansible.builtin.shell: |
+        printf '%s\n' {{ ansible_become_password | quote }} | sudo -S -p "[sudo via ansible] password:" logrotate /etc/logrotate.conf
+      register: logrotate_check
+      failed_when: "'error' in logrotate_check.stderr"
+
+    - name: Trigger reboot via sudo -S
+      ansible.builtin.shell: |
+        nohup sh -c "printf '%s\n' {{ ansible_become_password | quote }} | sudo -S /sbin/reboot" >/dev/null 2>&1 &
+      async: 1
+      poll: 0
+      ignore_errors: true
+      changed_when: true
+
+    - name: Wait for host to return
+      ansible.builtin.wait_for_connection:
+        delay: 20
+        timeout: 900

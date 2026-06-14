@@ -105,6 +105,7 @@
   read-only 점검
 - `playbooks/recurring/apt_maintenance.yml`
   패키지 유지보수
+  (`maintenance_sudo_rs_hosts` 변수로 `sudo-rs` 예외 호스트를 함께 처리 가능)
 - `playbooks/recurring/service_restart.yml`
   서비스 재시작
 - `playbooks/recurring/reboot_hosts.yml`
@@ -113,6 +114,8 @@
   `sudo-rs` 예외가 필요한 호스트 재부팅
 - `playbooks/recurring/rename_host.yml`
   재사용 가능한 호스트명 변경
+- `playbooks/recurring/coder_remote_dev.yml`
+  Coder 원격개발 환경 설치 및 Tailscale Serve 노출
 - `playbooks/site.yml`
   공통 진입점
 - `playbooks/one_off/`

@@ -1,0 +1,201 @@
+---
+# Install and manage a GitHub Actions self-hosted runner on the Pi cluster
+# (matches the existing gitea-runner pattern: docker run + systemd unit,
+#  /var/run/docker.sock mounted for job-level docker access).
+#
+# Target: any host in the `arm` group (all 7 Pis in the current inventory).
+# Scope: ykylee/Devhub_example (single repo).
+#
+# Phases:
+#   1. Token fetch (run_once on localhost, executed for the first arm host)
+#   2. Per-Pi: write env file, install systemd unit, enable + start service
+#   3. Per-Pi: poll for the runner to appear in GitHub API as `online`
+#
+# Idempotency:
+#   - token is fetched on every run; the actions-runner image only consumes
+#     it on first registration (subsequent starts use the persisted
+#     .runner file in _work)
+#   - re-running on a host that's already registered just restarts the
+#     container; no duplicate registration
+#   - container is named uniquely per host so 7 Pis can run side by side
+#
+# Assumes:
+#   - gh CLI is authenticated locally with `workflow` scope
+#   - docker is installed on each Pi and `become` works without password
+#   - /var/run/docker.sock is present on each Pi
+
+- name: Install GitHub Actions self-hosted runner on Pi cluster
+  hosts: arm
+  become: true
+  gather_facts: false
+  vars:
+    github_repo_owner: ykylee
+    github_repo_name: Devhub_example
+    runner_image: ghcr.io/actions/actions-runner:2.324.0
+    runner_install_base: /opt/actions-runner
+    runner_extra_labels: "self-hosted,linux,arm64"
+    # The official image has no default entrypoint; runsvc.sh lives at
+    # /home/runner/bin/runsvc.sh in 2.324.0+. Earlier tags were missing
+    # this script entirely.
+    runner_entrypoint: /home/runner/bin/runsvc.sh
+    verify_after_seconds: 30
+
+  tasks:
+    - name: Request a fresh registration token from GitHub (once)
+      ansible.builtin.command:
+        cmd: >-
+          gh api
+          -X POST
+          repos/{{ github_repo_owner }}/{{ github_repo_name }}/actions/runners/registration-token
+          --jq .token
+      register: reg_token
+      changed_when: false
+      run_once: true
+      delegate_to: localhost
+      become: false
+      environment:
+        GH_CONFIG_DIR: "{{ lookup('env', 'HOME') }}/.config/gh"
+
+    - name: Assert token came back
+      ansible.builtin.assert:
+        that:
+          - reg_token.stdout | length > 0
+        fail_msg: "gh api returned empty token; check `gh auth status` and `workflow` scope"
+      run_once: true
+      delegate_to: localhost
+      become: false
+
+    - name: Stash token as a hostvar (only first host, others read from hostvars)
+      ansible.builtin.set_fact:
+        github_runner_token: "{{ reg_token.stdout }}"
+      when: reg_token is defined and reg_token.stdout is defined
+      run_once: true
+      delegate_to: localhost
+      become: false
+
+    - name: Read token back into every host's fact cache
+      ansible.builtin.set_fact:
+        github_runner_token: "{{ hostvars[ansible_play_hosts[0]]['github_runner_token'] }}"
+
+    - name: Ensure Docker (and nfs-common) are installed
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - nfs-common
+        state: present
+        update_cache: true
+
+    - name: Ensure Docker service is enabled and started
+      ansible.builtin.service:
+        name: docker
+        enabled: true
+        state: started
+
+    - name: Ensure pi user is in the docker group
+      ansible.builtin.user:
+        name: pi
+        groups: docker
+        append: true
+      when: "'docker' in hostvars[inventory_hostname].get('group_names', []) or true"
+      # always set; append:true means no-op if already in group
+
+    - name: Wait for /var/run/docker.sock to exist
+      ansible.builtin.wait_for:
+        path: /var/run/docker.sock
+        timeout: 60
+
+    - name: Ensure runner base directory exists
+      ansible.builtin.file:
+        path: "{{ runner_install_base }}/{{ inventory_hostname }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Ensure _work directory exists (persistent registration state)
+      ansible.builtin.file:
+        path: "{{ runner_install_base }}/{{ inventory_hostname }}/_work"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Ensure env file directory exists
+      ansible.builtin.file:
+        path: /etc/actions-runner
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Write per-host env file with token
+      ansible.builtin.copy:
+        dest: "/etc/actions-runner/{{ inventory_hostname }}.env"
+        content: |
+          REPO_URL=https://github.com/{{ github_repo_owner }}/{{ github_repo_name }}
+          RUNNER_NAME={{ inventory_hostname }}
+          RUNNER_LABELS={{ runner_extra_labels }},{{ inventory_hostname }}
+          RUNNER_TOKEN={{ github_runner_token }}
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+
+    - name: Install systemd unit
+      ansible.builtin.template:
+        src: actions-runner.service.j2
+        dest: /etc/systemd/system/actions-runner@{{ inventory_hostname }}.service
+        owner: root
+        group: root
+        mode: "0644"
+      vars:
+        runner_name: "{{ inventory_hostname }}"
+        container_name: "actions-runner-{{ inventory_hostname }}"
+
+    - name: Reload systemd daemon
+      ansible.builtin.systemd:
+        daemon_reload: true
+
+    - name: Enable and start the runner service
+      ansible.builtin.systemd:
+        name: "actions-runner@{{ inventory_hostname }}.service"
+        enabled: true
+        state: started
+
+    - name: Pause briefly for runner to register with GitHub
+      ansible.builtin.pause:
+        seconds: "{{ verify_after_seconds }}"
+      run_once: true
+      delegate_to: localhost
+      become: false
+      when: verify_after_seconds | int > 0
+
+    - name: List registered runners
+      ansible.builtin.command:
+        cmd: >-
+          gh api
+          repos/{{ github_repo_owner }}/{{ github_repo_name }}/actions/runners
+          --jq '.runners[] | "\(.name)\t\(.status)\t\(.busy)"'
+      register: runners_list
+      changed_when: false
+      run_once: true
+      delegate_to: localhost
+      become: false
+      environment:
+        GH_CONFIG_DIR: "{{ lookup('env', 'HOME') }}/.config/gh"
+
+    - name: Show registered runners
+      ansible.builtin.debug:
+        var: runners_list.stdout_lines
+      run_once: true
+      delegate_to: localhost
+      become: false
+
+    - name: Assert this host's runner is online
+      ansible.builtin.assert:
+        that:
+          - >-
+            (runners_list.stdout | regex_search('^' ~ inventory_hostname ~ '\s+online',
+                                               multiline=True)) is not none
+        fail_msg: "Runner {{ inventory_hostname }} is not online yet"
+        success_msg: "Runner {{ inventory_hostname }} is online"

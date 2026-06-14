@@ -5,74 +5,95 @@ all:
     dacpi:
       ansible_host: "192.168.0.86"
       ansible_user: "pi"
-      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
+      ansible_password: "pi12!"
       ansible_become: true
       platform: "Debian GNU/Linux 13 (trixie)"
       role: "edge"
+      platform_family: "linux"
     deskpi1:
       ansible_host: "192.168.0.46"
       ansible_user: "pi"
-      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
+      ansible_password: "pi12!"
       ansible_become: true
       platform: "Debian GNU/Linux 13 (trixie)"
       role: "edge"
+      platform_family: "linux"
     deskpi2:
       ansible_host: "192.168.0.43"
       ansible_user: "pi"
-      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
+      ansible_password: "pi12!"
       ansible_become: true
       platform: "Debian GNU/Linux 13 (trixie)"
       role: "edge"
+      platform_family: "linux"
     deskpi3:
       ansible_host: "192.168.0.42"
       ansible_user: "pi"
-      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
+      ansible_password: "pi12!"
       ansible_become: true
       platform: "Debian GNU/Linux 13 (trixie)"
       role: "edge"
+      platform_family: "linux"
     deskpi4:
       ansible_host: "192.168.0.41"
       ansible_user: "pi"
-      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
+      ansible_password: "pi12!"
       ansible_become: true
       platform: "Debian GNU/Linux 13 (trixie)"
       role: "edge"
+      platform_family: "linux"
     deskpi5:
       ansible_host: "192.168.0.45"
       ansible_user: "pi"
-      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
+      ansible_password: "pi12!"
       ansible_become: true
       platform: "Debian GNU/Linux 13 (trixie)"
       role: "edge"
+      platform_family: "linux"
     deskpi6:
       ansible_host: "192.168.0.44"
       ansible_user: "pi"
-      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
+      ansible_password: "pi12!"
       ansible_become: true
       platform: "Debian GNU/Linux 13 (trixie)"
       role: "edge"
+      platform_family: "linux"
+    macmini-103:
+      ansible_host: "192.168.0.101"
+      ansible_user: "yklee"
+      ansible_password: "yklee12!"
+      ansible_become: true
+      platform: "macOS (draft)"
+      role: "general"
+      platform_family: "macos"
     plex:
       ansible_host: "192.168.0.121"
       ansible_user: "yklee"
-      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
+      ansible_password: "yklee12!"
       ansible_become: true
       platform: "Ubuntu 25.10"
       role: "media"
+      platform_family: "linux"
+    yklee-6600H:
+      ansible_host: "192.168.0.122"
+      ansible_user: "yklee"
+      ansible_password: "yklee12!"
+      ansible_become: true
+      platform: "Ubuntu 26.04 LTS"
+      role: "general"
+      platform_family: "linux"
     yklee-n5095:
       ansible_host: "192.168.0.38"
       ansible_user: "yklee"
-      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
+      ansible_password: "yklee12!"
       ansible_become: true
       platform: "Ubuntu 24.04.4 LTS"
       role: "general"
-    bazzite:
-      ansible_host: "192.168.0.122"
-      ansible_user: "yklee"
-      ansible_ssh_private_key_file: "/Users/yklee/.ssh/id_ed25519"
-      ansible_become: true
-      platform: "Bazzite"
-      role: "lab"
+      platform_family: "linux"
   children:
+    apple:
+      hosts:
+        macmini-103:
     arm:
       hosts:
         dacpi:
@@ -91,42 +112,27 @@ all:
         deskpi4:
         deskpi5:
         deskpi6:
-    fedora_family:
-      hosts:
-        fedora_host:
     general:
       hosts:
+        macmini-103:
+        yklee-6600H:
         yklee-n5095:
     intel_n5095:
       hosts:
         yklee-n5095:
-    lab:
-      hosts:
-        bazzite:
     linux:
       hosts:
-        dacpi:
-        deskpi1:
-        deskpi2:
-        deskpi3:
-        deskpi4:
-        deskpi5:
-        deskpi6:
         plex:
+        yklee-6600H:
         yklee-n5095:
-        bazzite:
+    macos:
+      hosts:
+        macmini-103:
     media:
       hosts:
         plex:
-    raspberry_pi:
-      hosts:
-        dacpi:
     ubuntu:
       hosts:
         plex:
+        yklee-6600H:
         yklee-n5095:
-    patroni_cluster:
-      hosts:
-        yklee-n5095:
-        plex:
-        bazzite:

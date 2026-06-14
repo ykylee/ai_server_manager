@@ -1,6 +1,6 @@
 ---
-- name: Idempotent apt maintenance
-  hosts: "{{ maintenance_target_group | default('ubuntu') }}"
+- name: Idempotent apt maintenance (standard become path)
+  hosts: "{{ maintenance_target_group | default('linux') }}"
   become: true
   gather_facts: true
   tasks:
@@ -8,12 +8,51 @@
       ansible.builtin.apt:
         update_cache: true
         cache_valid_time: 3600
+      when: inventory_hostname not in (maintenance_sudo_rs_hosts | default([]))
 
     - name: Upgrade installed packages
       ansible.builtin.apt:
         upgrade: dist
+      when: inventory_hostname not in (maintenance_sudo_rs_hosts | default([]))
 
     - name: Ensure unattended-upgrades is present
       ansible.builtin.apt:
         name: unattended-upgrades
         state: present
+      when: inventory_hostname not in (maintenance_sudo_rs_hosts | default([]))
+
+- name: Idempotent apt maintenance (sudo-rs compatible path)
+  hosts: "{{ maintenance_target_group | default('linux') }}"
+  become: false
+  gather_facts: false
+  tasks:
+    - name: Require sudo password for sudo-rs targets
+      ansible.builtin.assert:
+        that:
+          - ansible_become_password is defined
+          - ansible_become_password | length > 0
+        fail_msg: "Pass -e ansible_become_password=<password> for sudo-rs hosts"
+      when: inventory_hostname in (maintenance_sudo_rs_hosts | default([]))
+
+    - name: Refresh apt cache via sudo -S
+      ansible.builtin.shell: |
+        printf '%s\n' {{ ansible_become_password | quote }} \
+        | sudo -S -p "[sudo via ansible] password:" apt-get update
+      changed_when: false
+      when: inventory_hostname in (maintenance_sudo_rs_hosts | default([]))
+
+    - name: Upgrade installed packages via sudo -S
+      ansible.builtin.shell: |
+        printf '%s\n' {{ ansible_become_password | quote }} \
+        | sudo -S -p "[sudo via ansible] password:" DEBIAN_FRONTEND=noninteractive apt-get dist-upgrade -y
+      register: sudo_rs_apt_upgrade
+      changed_when: "'0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.' not in sudo_rs_apt_upgrade.stdout"
+      when: inventory_hostname in (maintenance_sudo_rs_hosts | default([]))
+
+    - name: Ensure unattended-upgrades is present via sudo -S
+      ansible.builtin.shell: |
+        printf '%s\n' {{ ansible_become_password | quote }} \
+        | sudo -S -p "[sudo via ansible] password:" DEBIAN_FRONTEND=noninteractive apt-get install -y unattended-upgrades
+      register: sudo_rs_unattended_install
+      changed_when: "'already the newest version' not in sudo_rs_unattended_install.stdout"
+      when: inventory_hostname in (maintenance_sudo_rs_hosts | default([]))

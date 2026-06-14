@@ -1,0 +1,44 @@
+---
+# Configure a daily systemd timer that prunes GitHub Actions self-hosted
+# runner job workspaces older than `retention_days` (default 7) on every
+# Pi in the cluster.
+#
+# Idempotent: re-running refreshes the units, daemon-reloads, and
+# re-enables the timer. Safe to run after the runner install playbook.
+#
+# Target: every host in the `arm` group (all 7 Pis).
+
+- name: Configure daily cleanup for self-hosted runner workspaces
+  hosts: arm
+  become: true
+  gather_facts: false
+  vars:
+    retention_days: 7
+    cleanup_unit_prefix: actions-runner-cleanup
+
+  tasks:
+    - name: Install cleanup service unit
+      ansible.builtin.template:
+        src: actions-runner-cleanup.service.j2
+        dest: /etc/systemd/system/{{ cleanup_unit_prefix }}.service
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Install cleanup timer unit
+      ansible.builtin.template:
+        src: actions-runner-cleanup.timer.j2
+        dest: /etc/systemd/system/{{ cleanup_unit_prefix }}.timer
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Reload systemd daemon
+      ansible.builtin.systemd:
+        daemon_reload: true
+
+    - name: Enable and start the cleanup timer
+      ansible.builtin.systemd:
+        name: "{{ cleanup_unit_prefix }}.timer"
+        enabled: true
+        state: started

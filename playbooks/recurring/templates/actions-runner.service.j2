@@ -1,0 +1,32 @@
+[Unit]
+Description=GitHub Actions self-hosted runner ({{ runner_name }})
+After=docker.service
+Requires=docker.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+EnvironmentFile=-/etc/actions-runner/{{ runner_name }}.env
+ExecStartPre=-/usr/bin/docker rm -f {{ container_name }}
+# Bootstrap: run config.sh once (when no .runner exists in _work), then
+# hand off to runsvc.sh. Env vars alone don't trigger auto-config in the
+# upstream image; we have to do it ourselves.
+ExecStart=/usr/bin/docker run \
+  --rm \
+  --name {{ container_name }} \
+  --hostname {{ runner_name }} \
+  --label com.github.actions.runner={{ runner_name }} \
+  --env-file /etc/actions-runner/{{ runner_name }}.env \
+  -v /opt/actions-runner/{{ runner_name }}/_work:/home/runner/_work \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  --restart=no \
+  --workdir /home/runner \
+  {{ runner_image }} \
+  /bin/bash -c 'set -e; if [ ! -f _work/.runner ]; then ./config.sh --unattended --replace --url "$REPO_URL" --token "$RUNNER_TOKEN" --name "$RUNNER_NAME" --labels "$RUNNER_LABELS"; fi; exec ./bin/runsvc.sh'
+ExecStop=/usr/bin/docker stop {{ container_name }}
+Restart=always
+RestartSec=10
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target

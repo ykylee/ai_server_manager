@@ -1,0 +1,17 @@
+[Unit]
+Description=Daily cleanup of old GitHub Actions runner workspaces
+Requires=actions-runner-cleanup.service
+
+[Timer]
+# Run daily at 03:00 local time (Asia/Seoul on these Pis). systemd
+# honours /etc/timezone, so 03:00 here == 03:00 KST.
+OnCalendar=*-*-* 03:00:00
+# If the timer is missed (host was off), catch up next boot.
+Persistent=true
+# Allow a 1-minute jitter window so multiple Pis don't all hit
+# the disk at the exact same instant.
+AccuracySec=1m
+Unit=actions-runner-cleanup.service
+
+[Install]
+WantedBy=timers.target

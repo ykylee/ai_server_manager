@@ -1,0 +1,33 @@
+---
+- name: Apt maintenance for yklee-6600H via sudo-rs compatible escalation
+  hosts: yklee-6600H
+  become: false
+  gather_facts: false
+  tasks:
+    - name: Require a sudo password for sudo-rs compatible execution
+      ansible.builtin.assert:
+        that:
+          - ansible_become_password is defined
+          - ansible_become_password | length > 0
+        fail_msg: "Pass -e ansible_become_password=<password>"
+
+    - name: Refresh apt cache
+      ansible.builtin.shell: |
+        printf '%s\n' {{ ansible_become_password | quote }} \
+        | sudo -S -p "[sudo via ansible] password:" apt-get update
+      register: apt_update
+      changed_when: false
+
+    - name: Upgrade installed packages
+      ansible.builtin.shell: |
+        printf '%s\n' {{ ansible_become_password | quote }} \
+        | sudo -S -p "[sudo via ansible] password:" DEBIAN_FRONTEND=noninteractive apt-get dist-upgrade -y
+      register: apt_upgrade
+      changed_when: "'0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.' not in apt_upgrade.stdout"
+
+    - name: Ensure unattended-upgrades is present
+      ansible.builtin.shell: |
+        printf '%s\n' {{ ansible_become_password | quote }} \
+        | sudo -S -p "[sudo via ansible] password:" DEBIAN_FRONTEND=noninteractive apt-get install -y unattended-upgrades
+      register: unattended_install
+      changed_when: "'already the newest version' not in unattended_install.stdout"

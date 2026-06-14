@@ -1,0 +1,186 @@
+---
+# Add another repo to the existing self-hosted runner fleet.
+# Leaves the original `install_github_self_hosted_runner.yml` deploy
+# untouched and registers an extra runner per host against the target
+# repo. Idempotent — re-running refreshes tokens and restarts services.
+#
+# Naming convention: <host>-<repo_slug> is unique across the fleet, so
+# multiple repos can coexist on the same host without colliding.
+#
+# Usage:
+#   ansible-playbook -i inventory/ansible_hosts.private.yml \
+#     playbooks/recurring/add_runner_repo.yml \
+#     -e target_repo_owner=ykylee \
+#     -e target_repo_name=standard_ai_workflow
+
+- name: Add a self-hosted runner to an extra repo
+  hosts: arm
+  become: true
+  gather_facts: false
+  vars:
+    target_repo_owner: ykylee
+    target_repo_name: standard_ai_workflow
+    runner_image: ghcr.io/actions/actions-runner:2.324.0
+    # The official image has no default entrypoint; runsvc.sh lives at
+    # /home/runner/bin/runsvc.sh in 2.324.0+.
+    runner_entrypoint: /home/runner/bin/runsvc.sh
+    # Common labels plus the repo name so workflows can target a
+    # single repo's runners if they want.
+    runner_extra_labels: "self-hosted,linux,arm64,{{ target_repo_name }}"
+    # Service / install / env naming: <host>-<repo>
+    runner_slug: "{{ inventory_hostname }}-{{ target_repo_name }}"
+    runner_install_dir: "/opt/actions-runner/{{ runner_slug }}"
+    runner_env_file: "/etc/actions-runner/{{ runner_slug }}.env"
+    runner_service_name: "actions-runner@{{ runner_slug }}.service"
+    runner_container_name: "actions-runner-{{ runner_slug }}"
+    verify_after_seconds: 30
+
+  tasks:
+    - name: Fetch a fresh registration token for the target repo (once)
+      ansible.builtin.command:
+        cmd: >-
+          gh api
+          -X POST
+          repos/{{ target_repo_owner }}/{{ target_repo_name }}/actions/runners/registration-token
+          --jq .token
+      register: reg_token
+      changed_when: false
+      run_once: true
+      delegate_to: localhost
+      become: false
+      environment:
+        GH_CONFIG_DIR: "{{ lookup('env', 'HOME') }}/.config/gh"
+
+    - name: Assert token came back
+      ansible.builtin.assert:
+        that:
+          - reg_token.stdout | length > 0
+        fail_msg: "gh api returned empty token; check `gh auth status` and `workflow` scope"
+      run_once: true
+      delegate_to: localhost
+      become: false
+
+    - name: Stash token as a hostvar (only first host, others read from hostvars)
+      ansible.builtin.set_fact:
+        github_runner_token: "{{ reg_token.stdout }}"
+      when: reg_token is defined and reg_token.stdout is defined
+      run_once: true
+      delegate_to: localhost
+      become: false
+
+    - name: Read token back into every host's fact cache
+      ansible.builtin.set_fact:
+        github_runner_token: "{{ hostvars[ansible_play_hosts[0]]['github_runner_token'] }}"
+
+    - name: Ensure Docker (and nfs-common) are installed
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - nfs-common
+        state: present
+        update_cache: true
+
+    - name: Ensure Docker service is enabled and started
+      ansible.builtin.service:
+        name: docker
+        enabled: true
+        state: started
+
+    - name: Ensure pi user is in the docker group
+      ansible.builtin.user:
+        name: pi
+        groups: docker
+        append: true
+
+    - name: Wait for /var/run/docker.sock to exist
+      ansible.builtin.wait_for:
+        path: /var/run/docker.sock
+        timeout: 60
+
+    - name: Ensure runner install directory exists
+      ansible.builtin.file:
+        path: "{{ runner_install_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Ensure _work directory exists (persistent registration state)
+      ansible.builtin.file:
+        path: "{{ runner_install_dir }}/_work"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Write per-(host,repo) env file with token
+      ansible.builtin.copy:
+        dest: "{{ runner_env_file }}"
+        content: |
+          REPO_URL=https://github.com/{{ target_repo_owner }}/{{ target_repo_name }}
+          RUNNER_NAME={{ runner_slug }}
+          RUNNER_LABELS={{ runner_extra_labels }}
+          RUNNER_TOKEN={{ github_runner_token }}
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+
+    - name: Install systemd unit
+      ansible.builtin.template:
+        src: actions-runner.service.j2
+        dest: "/etc/systemd/system/{{ runner_service_name }}"
+        owner: root
+        group: root
+        mode: "0644"
+      vars:
+        runner_name: "{{ runner_slug }}"
+        container_name: "{{ runner_container_name }}"
+
+    - name: Reload systemd daemon
+      ansible.builtin.systemd:
+        daemon_reload: true
+
+    - name: Enable and start the runner service
+      ansible.builtin.systemd:
+        name: "{{ runner_service_name }}"
+        enabled: true
+        state: started
+
+    - name: Pause briefly for runner to register with GitHub
+      ansible.builtin.pause:
+        seconds: "{{ verify_after_seconds }}"
+      run_once: true
+      delegate_to: localhost
+      become: false
+      when: verify_after_seconds | int > 0
+
+    - name: List registered runners for the target repo
+      ansible.builtin.command:
+        cmd: >-
+          gh api
+          repos/{{ target_repo_owner }}/{{ target_repo_name }}/actions/runners
+          --jq '.runners[] | "\(.name)\t\(.status)\t\(.busy)\t\(.labels[].name)"'
+      register: runners_list
+      changed_when: false
+      run_once: true
+      delegate_to: localhost
+      become: false
+      environment:
+        GH_CONFIG_DIR: "{{ lookup('env', 'HOME') }}/.config/gh"
+
+    - name: Show registered runners for the target repo
+      ansible.builtin.debug:
+        var: runners_list.stdout_lines
+      run_once: true
+      delegate_to: localhost
+      become: false
+
+    - name: Assert this host's runner is online for the target repo
+      ansible.builtin.assert:
+        that:
+          - >-
+            (runners_list.stdout | regex_search('^' ~ runner_slug ~ '\s+online',
+                                               multiline=True)) is not none
+        fail_msg: "Runner {{ runner_slug }} is not online yet for {{ target_repo_name }}"
+        success_msg: "Runner {{ runner_slug }} is online for {{ target_repo_name }}"

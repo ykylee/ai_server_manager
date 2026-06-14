@@ -1,0 +1,135 @@
+---
+# Idempotent MooseFS uninstall across master + chunkservers.
+#
+# Rationale: MooseFS was installed on deskpi1~6 (chunkserver) and dacpi
+# (master) but never put into production use — mfshdd.cfg was empty,
+# /var/external_ssd/mfs/ contained no chunks, no mfs client mount existed,
+# and master systemd unit was disabled. A morning power outage left
+# everything in a stale "failed" state, surfacing this unused footprint.
+#
+# This playbook removes MooseFS from the fleet:
+#   * stops + disables moosefs-master (dacpi)
+#   * stops + disables moosefs-chunkserver (deskpi1~6)
+#   * apt-purges moosefs-master, moosefs-chunkserver, moosefs-cli
+#   * removes /var/lib/mfs, /etc/mfs, /etc/moosefs
+#   * removes the MooseFS apt repository + GPG key
+#
+# Idempotent: safe to re-run after partial success. All steps use state
+# guards (package absent, file absent, repo absent) so already-clean hosts
+# report ok=changed=0.
+#
+# Standard become path only. As of 2026-06-14, neither dacpi nor deskpi*
+# are on the sudo-rs exception list (see AGENTS.md "Current Operational
+# Exception" — applied to macmini-103 / yklee-n5095 only).
+
+- name: Remove MooseFS master (dacpi)
+  hosts: dacpi
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Stop and disable moosefs-master service
+      ansible.builtin.service:
+        name: moosefs-master
+        state: stopped
+        enabled: false
+      failed_when: false  # service may already be inactive
+
+    - name: Reset failed state for moosefs-master
+      ansible.builtin.command: systemctl reset-failed moosefs-master
+      changed_when: false
+      failed_when: false
+
+    - name: Reload systemd manager configuration
+      ansible.builtin.systemd:
+        daemon_reload: true
+
+    - name: Purge MooseFS master packages
+      ansible.builtin.apt:
+        name:
+          - moosefs-master
+          - moosefs-cli
+        state: absent
+        purge: true
+      register: apt_purge_master
+
+    - name: Autoremove unused dependencies
+      ansible.builtin.apt:
+        autoremove: true
+      when: apt_purge_master.changed
+
+    - name: Remove MooseFS state directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /var/lib/mfs
+        - /etc/mfs
+        - /etc/moosefs
+
+    - name: Remove MooseFS apt repository
+      ansible.builtin.apt_repository:
+        repo: "deb [signed-by=/etc/apt/keyrings/moosefs.gpg] http://repository.moosefs.com/moosefs-4/apt/debian/trixie trixie main"
+        state: absent
+        filename: moosefs
+      failed_when: false  # repo file may not exist if already cleaned
+
+    - name: Remove MooseFS GPG key
+      ansible.builtin.file:
+        path: /etc/apt/keyrings/moosefs.gpg
+        state: absent
+
+- name: Remove MooseFS chunkserver (deskpi1~6)
+  hosts: deskpi1,deskpi2,deskpi3,deskpi4,deskpi5,deskpi6
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Stop and disable moosefs-chunkserver service
+      ansible.builtin.service:
+        name: moosefs-chunkserver
+        state: stopped
+        enabled: false
+      failed_when: false  # service may already be inactive
+
+    - name: Reset failed state for moosefs-chunkserver
+      ansible.builtin.command: systemctl reset-failed moosefs-chunkserver
+      changed_when: false
+      failed_when: false
+
+    - name: Reload systemd manager configuration
+      ansible.builtin.systemd:
+        daemon_reload: true
+
+    - name: Purge MooseFS chunkserver package
+      ansible.builtin.apt:
+        name:
+          - moosefs-chunkserver
+        state: absent
+        purge: true
+      register: apt_purge_chunkserver
+
+    - name: Autoremove unused dependencies
+      ansible.builtin.apt:
+        autoremove: true
+      when: apt_purge_chunkserver.changed
+
+    - name: Remove MooseFS state directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /var/lib/mfs
+        - /etc/mfs
+        - /etc/moosefs
+        - /srv/external_ssd/mfs  # empty storage dir from install playbook
+
+    - name: Remove MooseFS apt repository
+      ansible.builtin.apt_repository:
+        repo: "deb [signed-by=/etc/apt/keyrings/moosefs.gpg] http://repository.moosefs.com/moosefs-4/apt/debian/trixie trixie main"
+        state: absent
+        filename: moosefs
+      failed_when: false
+
+    - name: Remove MooseFS GPG key
+      ansible.builtin.file:
+        path: /etc/apt/keyrings/moosefs.gpg
+        state: absent

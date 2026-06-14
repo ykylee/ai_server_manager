@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import subprocess
 from datetime import datetime, timezone
@@ -15,6 +16,7 @@ import json
 import subprocess
 
 APP_KEYWORDS = (
+    "coder",
     "code-server",
     "containerd",
     "docker",
@@ -254,18 +256,54 @@ print(json.dumps({"applications": services + containers + podman_containers + fl
 """
 
 
+EXPECT_TEMPLATE = r"""
+set timeout {timeout}
+log_user 1
+spawn ssh -tt -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout={timeout} {user}@{host} {remote_command}
+expect {{
+  "*yes/no*" {{ send "yes\r"; exp_continue }}
+  "*assword:" {{
+    send "{password}\r"
+    exp_continue
+  }}
+  timeout {{ puts "PROBE_TIMEOUT"; exit 124 }}
+  eof
+}}
+catch wait result
+set exit_status [lindex $result 3]
+exit $exit_status
+"""
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Probe application candidates on inventory hosts.")
     parser.add_argument("--inventory", required=True, help="Path to private inventory JSON")
     parser.add_argument("--output", required=True, help="Path to write application probe JSON")
+    parser.add_argument(
+        "--timeout", type=int, default=15, help="SSH connect and command timeout in seconds"
+    )
     return parser.parse_args()
 
 
-def probe_host(host: dict[str, object]) -> dict[str, object]:
+def extract_json_object(output: str) -> str:
+    start = output.find("{")
+    end = output.rfind("}")
+    if start == -1 or end == -1 or end < start:
+        return ""
+    return output[start : end + 1]
+
+
+def shell_single_quote(value: str) -> str:
+    return "'" + value.replace("'", "'\"'\"'") + "'"
+
+
+def probe_host(host: dict[str, object], timeout: int) -> dict[str, object]:
     connection = host["connection"]
     auth = connection["auth"]
     user = str(connection.get("user", ""))
     target = str(connection.get("host", ""))
+    auth_method = str(auth.get("method", ""))
+
     if not user or not target:
         return {
             "name": host["name"],
@@ -277,7 +315,8 @@ def probe_host(host: dict[str, object]) -> dict[str, object]:
             "skipped": True,
             "skip_reason": "missing connection host or user",
         }
-    if auth.get("method") not in {"ssh_key", "password"}:
+
+    if auth_method not in {"ssh_key", "password"}:
         return {
             "name": host["name"],
             "host": target,
@@ -286,31 +325,53 @@ def probe_host(host: dict[str, object]) -> dict[str, object]:
             "stderr": "",
             "stdout": "",
             "skipped": True,
-            "skip_reason": f"unsupported probe auth method: {auth.get('method')}",
+            "skip_reason": f"unsupported probe auth method: {auth_method}",
         }
-    cmd = [
-        "ssh",
-        "-T",
-        "-o",
-        "BatchMode=yes",
-        "-o",
-        "StrictHostKeyChecking=no",
-    ]
-    if auth.get("method") == "ssh_key" and auth.get("ssh_private_key_path"):
-        cmd.extend(["-i", str(auth["ssh_private_key_path"])])
-    cmd.append(f"{user}@{target}")
-    cmd.append("python3 -")
 
-    result = subprocess.run(
-        cmd,
-        input=REMOTE_SCRIPT,
-        capture_output=True,
-        text=True,
-    )
+    script_b64 = base64.b64encode((REMOTE_SCRIPT + "\n").encode("utf-8")).decode("ascii")
+    remote_command = "sh -lc " + shell_single_quote(f"printf %s {script_b64} | base64 -d | python3 -")
+
+    if auth_method == "ssh_key":
+        cmd = [
+            "ssh",
+            "-T",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "StrictHostKeyChecking=no",
+            "-o",
+            "UserKnownHostsFile=/dev/null",
+            "-o",
+            f"ConnectTimeout={timeout}",
+        ]
+        if auth.get("ssh_private_key_path"):
+            cmd.extend(["-i", str(auth["ssh_private_key_path"])])
+        cmd.append(f"{user}@{target}")
+        cmd.append(remote_command)
+        result = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+        )
+    else:
+        password = str(auth.get("password", ""))
+        expect_script = EXPECT_TEMPLATE.format(
+            timeout=timeout,
+            user=user,
+            host=target,
+            remote_command=remote_command,
+            password=password.replace("\\", "\\\\").replace('"', '\\"'),
+        )
+
+        result = subprocess.run(
+            ["expect", "-c", expect_script],
+            capture_output=True,
+            text=True,
+        )
 
     record: dict[str, object] = {
         "name": host["name"],
-        "host": connection["host"],
+        "host": target,
         "reachable": result.returncode == 0,
         "returncode": result.returncode,
         "stderr": result.stderr.strip(),
@@ -318,15 +379,26 @@ def probe_host(host: dict[str, object]) -> dict[str, object]:
     }
 
     if result.returncode == 0:
-        payload = json.loads(result.stdout)
-        record["applications"] = payload.get("applications", [])
+        json_str = extract_json_object(result.stdout)
+        if json_str:
+            try:
+                payload = json.loads(json_str)
+                record["applications"] = payload.get("applications", [])
+                record["reachable"] = True
+            except json.JSONDecodeError as exc:
+                record["reachable"] = False
+                record["parse_error"] = str(exc)
+        else:
+            record["reachable"] = False
+            record["parse_error"] = "no JSON object found in output"
     return record
 
 
 def main() -> int:
     args = parse_args()
-    inventory = json.loads(Path(args.inventory).read_text(encoding="utf-8"))
-    results = [probe_host(host) for host in inventory.get("hosts", [])]
+    inventory_path = Path(args.inventory)
+    inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
+    results = [probe_host(host, args.timeout) for host in inventory.get("hosts", [])]
     payload = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "inventory": args.inventory,
